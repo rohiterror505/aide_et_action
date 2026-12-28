@@ -26,6 +26,7 @@ import {
 import { Board, School, Zone } from '../types/school';
 import { ZONE_COLORS } from '../data/benchmarks';
 import { getStageById, StageId, StageSubjectMeta } from '../data/stages';
+import { AEA_DISTRICTS, AeaDistrictId, getAeaScopeLabel, getAeaScopeOffset } from '../data/aeaTargets';
 import { avg, round1, ZONES } from '../utils/analytics';
 import {
   getSchoolStageSubjectResult,
@@ -34,8 +35,10 @@ import {
 import { FourBandButterflySection, GrowthRatioSection } from './MarksWisePanels';
 import { FourBandBar } from './FourBandBar';
 import { ViewTabs } from './ViewTabs';
+import { MpCompactMapCard } from './MpCompactMapCard';
+import { ExamQuestionPanel } from './ExamQuestionPanel';
 
-type MarksSubTab = 'subjects' | 'butterfly' | 'growth';
+type MarksSubTab = 'subjects' | 'butterfly' | 'growth' | 'exam';
 
 interface MarksWiseViewProps {
   allSchools: School[];
@@ -46,6 +49,9 @@ interface MarksWiseViewProps {
   stageId?: StageId;
   onChangeStage?: (id: StageId) => void;
   onOpenMap?: () => void;
+  mpDistrictId?: AeaDistrictId | null;
+  mpBlockId?: string | null;
+  onChangeMpScope?: (districtId: AeaDistrictId | null, blockId: string | null) => void;
 }
 
 export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
@@ -55,12 +61,26 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
   pinnedIds,
   onTogglePin,
   stageId: controlledStageId,
-  onChangeStage,
-  onOpenMap,
+  mpDistrictId = null,
+  mpBlockId = null,
+  onChangeMpScope,
 }) => {
   const [subTab, setSubTab] = useState<MarksSubTab>('subjects');
-  const [localStageId, setLocalStageId] = useState<StageId>('secondary');
-  const stageId = controlledStageId ?? localStageId;
+  const stageId = controlledStageId ?? 'middle';
+  const [localDistrictId, setLocalDistrictId] = useState<AeaDistrictId | null>(null);
+  const [localBlockId, setLocalBlockId] = useState<string | null>(null);
+  const activeDistrictId = onChangeMpScope ? mpDistrictId : localDistrictId;
+  const activeBlockId = onChangeMpScope ? mpBlockId : localBlockId;
+  const handleSelectMpScope = (d: AeaDistrictId | null, b: string | null) => {
+    if (onChangeMpScope) onChangeMpScope(d, b);
+    else {
+      setLocalDistrictId(d);
+      setLocalBlockId(b);
+    }
+  };
+  const scopeOffset = getAeaScopeOffset(activeDistrictId, activeBlockId);
+  const scopeLabel = getAeaScopeLabel(activeDistrictId, activeBlockId);
+  const clampPct = (v: number) => Math.max(0, Math.min(100, round1(v)));
   const [selectedGrade, setSelectedGrade] = useState<string | 'All'>('All');
   const [drillSubjectId, setDrillSubjectId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -75,10 +95,18 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
 
   const stage = useMemo(() => getStageById(stageId), [stageId]);
 
-  const scopedSchools = useMemo(
-    () => (zoneFilter === 'All' ? allSchools : allSchools.filter((s) => s.zone === zoneFilter)),
-    [allSchools, zoneFilter]
-  );
+  const scopedSchools = useMemo(() => {
+    let list = allSchools;
+    if (activeDistrictId) {
+      const distName = activeDistrictId.toLowerCase();
+      list = list.filter((s) => s.city.toLowerCase().includes(distName));
+    }
+    if (activeBlockId) {
+      const blockMatch = activeBlockId === 'bichiya' ? 'bichhiya' : activeBlockId.toLowerCase();
+      list = list.filter((s) => s.city.toLowerCase().includes(blockMatch));
+    }
+    return list.length ? list : allSchools;
+  }, [allSchools, activeDistrictId, activeBlockId]);
 
   const drillSubject: StageSubjectMeta | null = useMemo(() => {
     if (!drillSubjectId) return null;
@@ -92,7 +120,7 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
     </span>
   );
 
-  // Summary cards for ALL common subjects in the active Stage & Class
+  // Summary cards for ALL common subjects in the active Stage & MP District/Block
   const subjectCards = useMemo(() => {
     return stage.subjects.map((subj) => {
       const scopedResults = scopedSchools.map((s) =>
@@ -101,14 +129,26 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
       const netResults = allSchools.map((s) =>
         getSchoolStageSubjectResult(s, stage, subj, selectedGrade)
       );
-      const stats = getSubjectBreakdownStats(scopedResults);
+      const rawStats = getSubjectBreakdownStats(scopedResults);
+      const overallAvg = clampPct(rawStats.overallAvg + scopeOffset);
+      const stats = {
+        ...rawStats,
+        overallAvg,
+        boysAvg: clampPct(rawStats.boysAvg + scopeOffset),
+        girlsAvg: clampPct(rawStats.girlsAvg + scopeOffset),
+        below40Pct: clampPct(rawStats.below40Pct - scopeOffset * 0.65),
+        byCategory: rawStats.byCategory.map((c) => ({
+          ...c,
+          score: clampPct(c.score + scopeOffset),
+        })),
+      };
       const netAvg = round1(
         netResults.reduce((sum, r) => sum + r.avgScore * r.assessed, 0) /
           Math.max(1, netResults.reduce((sum, r) => sum + r.assessed, 0))
       );
       return { subj, stats, netAvg, results: scopedResults };
     });
-  }, [stage, scopedSchools, allSchools, selectedGrade]);
+  }, [stage, scopedSchools, allSchools, selectedGrade, scopeOffset]);
 
   // Active Drill-Down data: Class comparison + Ranked Problem Schools
   const drillData = useMemo(() => {
@@ -192,7 +232,7 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
     URL.revokeObjectURL(url);
   };
 
-  const scopeTitle = zoneFilter === 'All' ? 'All India (160 Schools)' : `${zoneFilter} Zone (${scopedSchools.length})`;
+  const scopeTitle = scopeLabel;
 
   return (
     <div className="space-y-4">
@@ -204,108 +244,167 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
             Marks-Wise Performance — Common Subjects
           </h1>
           <p className="text-[13px] text-slate-500 mt-0.5">
-            Select a learning stage, inspect common subjects (Gender · Location · Board), and drill down directly into problem schools
+            Gender · Category (OBC / SC / ST / General) · Board
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <select
+            value={activeDistrictId ?? 'All'}
+            onChange={(e) => {
+              const val = e.target.value;
+              handleSelectMpScope(val === 'All' ? null : (val as AeaDistrictId), null);
+            }}
+            className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-[#114b9e]"
+          >
+            <option value="All">All Districts (3)</option>
+            {AEA_DISTRICTS.map((d) => (
+              <option key={d.id} value={d.id}>{d.name}</option>
+            ))}
+          </select>
+
+          <select
+            value={activeBlockId ?? 'All'}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (val === 'All') {
+                handleSelectMpScope(activeDistrictId, null);
+              } else {
+                const owner = AEA_DISTRICTS.find((d) => d.blocks.some((b) => b.id === val));
+                handleSelectMpScope(owner?.id ?? activeDistrictId, val);
+              }
+            }}
+            className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-[#114b9e]"
+          >
+            <option value="All">All Blocks ({activeDistrictId ? 2 : 6})</option>
+            {(activeDistrictId
+              ? AEA_DISTRICTS.filter((d) => d.id === activeDistrictId)
+              : AEA_DISTRICTS
+            ).flatMap((d) =>
+              d.blocks.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name} {!activeDistrictId ? `(${d.name})` : ''}
+                </option>
+              ))
+            )}
+          </select>
+
+          <select
             value={selectedGrade}
             onChange={(e) => setSelectedGrade(e.target.value)}
-            className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-[#114b9e]"
+            className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-[#114b9e]"
           >
             <option value="All">All Classes ({stage.gradeRange})</option>
             {stage.grades.map((g) => (
               <option key={g} value={g}>{g}</option>
             ))}
           </select>
-
-          <select
-            value={zoneFilter}
-            onChange={(e) => onChangeZone(e.target.value as Zone | 'All')}
-            className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-[#114b9e]"
-          >
-            <option value="All">All India Zones (160)</option>
-            {ZONES.map((z) => (
-              <option key={z} value={z}>{z} Zone</option>
-            ))}
-          </select>
-
-          {onOpenMap && (
-            <button
-              onClick={onOpenMap}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-[#114b9e] text-[#114b9e] hover:text-white text-xs font-bold transition-colors"
-            >
-              <MapPin className="w-3.5 h-3.5" /> India Map
-            </button>
-          )}
         </div>
       </div>
 
-      {/* Active Stage Badge + Marks-Wise Mode Switch (stages are in sidebar) */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-        {stageBadge}
+      {/* Balanced Hero Row: Large 3D Map (Left 7 cols) + Live Stage Subjects & KPIs (Right 5 cols) */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+        <div className="xl:col-span-6">
+          <MpCompactMapCard
+            selectedDistrictId={activeDistrictId}
+            selectedBlockId={activeBlockId}
+            onSelectScope={handleSelectMpScope}
+            stageLabel={stage.shortLabel}
+          />
+        </div>
 
-        <ViewTabs<MarksSubTab>
-          activeTab={subTab}
-          onChange={(t) => {
-            setSubTab(t);
-            if (t !== 'subjects') setDrillSubjectId(null);
-          }}
-          tabs={[
-            { id: 'subjects', label: 'Subjects Overview' },
-            { id: 'butterfly', label: '4-Band Ranking' },
-            { id: 'growth', label: '0% Growth Ratio' },
-          ]}
-        />
+        <div className="xl:col-span-6 card-surface p-4 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-600">
+                {scopeLabel} · {stage.label} ({stage.gradeRange})
+              </div>
+              <h2 className="text-[15px] font-extrabold text-slate-900">
+                Subjects Overview ({stage.subjects.length} Subjects)
+              </h2>
+            </div>
+            <ViewTabs<MarksSubTab>
+              activeTab={subTab}
+              onChange={(t) => {
+                setSubTab(t);
+                if (t !== 'subjects') setDrillSubjectId(null);
+              }}
+              tabs={[
+                { id: 'subjects', label: 'Subjects' },
+                { id: 'butterfly', label: '4-Band' },
+                { id: 'growth', label: '0% Growth' },
+                { id: 'exam', label: 'Term & Exam' },
+              ]}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+            {subjectCards.map(({ subj, stats }) => (
+              <button
+                key={subj.id}
+                onClick={() => setDrillSubjectId(subj.id)}
+                className="rounded-xl border border-slate-200 bg-slate-50/60 p-2.5 text-left transition-all hover:shadow-sm border-l-4"
+                style={{ borderLeftColor: subj.color }}
+              >
+                <div className="text-[10px] font-extrabold uppercase tracking-wide truncate" style={{ color: subj.textColor }}>
+                  {subj.label}
+                </div>
+                <div className="text-[19px] font-extrabold text-slate-900 leading-tight mt-0.5">
+                  {stats.overallAvg}%
+                </div>
+                <div className={`text-[10px] font-bold ${stats.below40Pct > 16 ? 'text-rose-600' : 'text-amber-700'}`}>
+                  {stats.below40Pct}% &lt;40%
+                </div>
+              </button>
+            ))}
+          </div>
+
+          <div className="h-[225px] w-full rounded-xl bg-slate-50/60 border border-slate-100 p-2.5">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={subjectCards.map(({ subj, stats }) => ({
+                  name: subj.label,
+                  avg: stats.overallAvg,
+                  color: subj.color,
+                }))}
+                margin={{ top: 6, right: 10, left: -24, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 10, fontWeight: 600 }} />
+                <YAxis domain={[0, 100]} tick={{ fontSize: 9.5 }} />
+                <Tooltip formatter={(v: number) => [`${v}%`, `${scopeLabel}`]} />
+                <Bar dataKey="avg" radius={[5, 5, 0, 0]} barSize={32}>
+                  {subjectCards.map(({ subj }) => (
+                    <Cell key={subj.id} fill={subj.color} />
+                  ))}
+                  <LabelList dataKey="avg" position="top" formatter={(v: number) => `${v}%`} style={{ fontSize: 10, fontWeight: 800, fill: '#334155' }} />
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
       </div>
 
       {/* ================================================================
           VIEW A: ALL COMMON SUBJECTS OVERVIEW (Gender / Location / Board)
           ================================================================ */}
       {subTab === 'subjects' && !drillSubject && (
-        <div className="space-y-4">
-          {/* Quick Stage At-a-Glance Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-            {subjectCards.map(({ subj, stats }) => (
-              <button
-                key={subj.id}
-                onClick={() => setDrillSubjectId(subj.id)}
-                className="card-surface p-3.5 text-left transition-all hover:shadow-md border-l-4"
-                style={{ borderLeftColor: subj.color }}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wide" style={{ color: subj.textColor }}>
-                    {subj.label}
-                  </span>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-                </div>
-                <div className="flex items-baseline justify-between mt-1.5">
-                  <span className="text-[21px] font-extrabold text-slate-900">{stats.overallAvg}%</span>
-                  <span className={`text-[10.5px] font-bold ${stats.below40Pct > 16 ? 'text-rose-600' : 'text-amber-700'}`}>
-                    {stats.below40Pct}% &lt;40%
-                  </span>
-                </div>
-                <div className="text-[10px] text-slate-400 mt-0.5">Click to drill into schools</div>
-              </button>
-            ))}
-          </div>
-
-          {/* Subject-by-Subject Color Band Cards (matches screenshot format, NO social group!) */}
-          <div className="space-y-4">
+        <div className="space-y-3.5">
+          {/* Subject-by-Subject Color Band Cards (synced to selected MP District/Block & Stage) */}
+          <div className="space-y-3.5">
             {subjectCards.map(({ subj, stats, netAvg }) => {
               const overallData =
-                zoneFilter === 'All'
-                  ? [{ name: 'Group Avg (160)', score: netAvg, fill: subj.color }]
+                !activeDistrictId
+                  ? [{ name: 'MP Avg (60 GPs)', score: stats.overallAvg, fill: subj.color }]
                   : [
-                      { name: `${zoneFilter} Zone`, score: stats.overallAvg, fill: subj.color },
-                      { name: 'Group Avg (160)', score: netAvg, fill: '#94a3b8' },
+                      { name: activeBlockId ? `${activeBlockId[0].toUpperCase()}${activeBlockId.slice(1)}` : `${activeDistrictId[0].toUpperCase()}${activeDistrictId.slice(1)}`, score: stats.overallAvg, fill: subj.color },
+                      { name: 'MP Avg (60 GPs)', score: netAvg, fill: '#94a3b8' },
                     ];
               const genderData = [
                 { name: 'Boys', score: stats.boysAvg },
                 { name: 'Girls', score: stats.girlsAvg },
               ];
-              const locData = stats.byLocation.map((l) => ({ name: l.label, score: l.score }));
+              const categoryData = stats.byCategory;
               const boardData = stats.byBoard.map((b) => ({ name: b.label, score: b.score }));
 
               return (
@@ -333,7 +432,7 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
                     </button>
                   </div>
 
-                  {/* Clean 4-panel Grid: Overall · By Gender · By Location · By Board */}
+                  {/* Clean 4-panel Grid: Overall · By Gender · By Category · By Board */}
                   <div className="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-3.5">
                     <div className="xl:col-span-4 border border-slate-100 rounded-xl p-3 bg-slate-50/40">
                       <div className="text-xs font-bold text-slate-700 mb-1">Overall Performance</div>
@@ -371,15 +470,18 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
                     </div>
 
                     <div className="xl:col-span-3 border border-slate-100 rounded-xl p-3 bg-slate-50/40">
-                      <div className="text-xs font-bold text-slate-700 mb-1">By Location</div>
+                      <div className="flex items-center justify-between mb-1">
+                        <div className="text-xs font-bold text-slate-700">By Category</div>
+                        <span className="text-[9.5px] font-semibold text-slate-400">OBC · SC · ST · Gen</span>
+                      </div>
                       <div className="h-[135px] min-h-[135px] w-full">
                         <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={locData} margin={{ top: 8, right: 6, left: -24, bottom: 2 }}>
+                          <BarChart data={categoryData} margin={{ top: 8, right: 6, left: -24, bottom: 2 }}>
                             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                            <XAxis dataKey="name" tick={{ fontSize: 10, fontWeight: 600 }} />
+                            <XAxis dataKey="label" tick={{ fontSize: 10, fontWeight: 600 }} />
                             <YAxis domain={[0, 100]} tick={{ fontSize: 9.5 }} />
                             <Tooltip formatter={(v: number, name: string) => [`${v}%`, name]} />
-                            <Bar dataKey="score" name="Avg %" fill={subj.color} radius={[4, 4, 0, 0]} barSize={28} />
+                            <Bar dataKey="score" name="Avg %" fill={subj.color} radius={[4, 4, 0, 0]} barSize={26} />
                           </BarChart>
                         </ResponsiveContainer>
                       </div>
@@ -422,6 +524,14 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
           schools={scopedSchools}
           pinnedIds={pinnedIds}
           onTogglePin={onTogglePin}
+        />
+      )}
+
+      {subTab === 'exam' && (
+        <ExamQuestionPanel
+          stage={stage}
+          scopeLabel={scopeLabel}
+          scopeOffset={scopeOffset}
         />
       )}
 

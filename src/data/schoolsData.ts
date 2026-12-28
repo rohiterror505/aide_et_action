@@ -28,65 +28,53 @@ function r1(v: number): number {
   return Math.round(v * 10) / 10;
 }
 
-interface StateTemplate {
-  stateId: string;
-  stateName: string;
-  zone: Zone;
-  cities: string[];
+interface RealMpSchoolDef {
+  name: string;
+  block: 'Baihar' | 'Birsa' | 'Bichhiya' | 'Mawai' | 'Samnapur' | 'Bajag';
+  district: 'Balaghat' | 'Mandla' | 'Dindori';
+  board: Board;
+  setting: SettingType;
   academicBias: number;
   coCurrBias: number;
-  count: number;
 }
 
-// Total = 160 schools across 4 zones (North: 42, East: 36, South: 42, West: 40)
-const STATE_TEMPLATES: StateTemplate[] = [
-  // NORTH (42)
-  { stateId: 'dl', stateName: 'Delhi', zone: 'North', cities: ['New Delhi', 'Dwarka', 'Rohini', 'Vasant Kunj'], academicBias: 7, coCurrBias: 8, count: 10 },
-  { stateId: 'hr', stateName: 'Haryana', zone: 'North', cities: ['Gurugram', 'Faridabad', 'Karnal', 'Panchkula'], academicBias: 5, coCurrBias: 5, count: 7 },
-  { stateId: 'up', stateName: 'Uttar Pradesh', zone: 'North', cities: ['Noida', 'Lucknow', 'Kanpur', 'Varanasi', 'Agra', 'Prayagraj'], academicBias: -2, coCurrBias: -3, count: 11 },
-  { stateId: 'pb', stateName: 'Punjab', zone: 'North', cities: ['Ludhiana', 'Amritsar', 'Jalandhar', 'Mohali'], academicBias: 2, coCurrBias: 6, count: 6 },
-  { stateId: 'ut', stateName: 'Uttarakhand', zone: 'North', cities: ['Dehradun', 'Haridwar', 'Haldwani'], academicBias: 4, coCurrBias: 4, count: 4 },
-  { stateId: 'hp', stateName: 'Himachal Pradesh', zone: 'North', cities: ['Shimla', 'Dharamshala'], academicBias: 5, coCurrBias: 2, count: 2 },
-  { stateId: 'jk', stateName: 'Jammu & Kashmir', zone: 'North', cities: ['Jammu', 'Srinagar'], academicBias: -3, coCurrBias: -1, count: 2 },
+// 24 real government/residential schools researched across the 6 Aide et Action target blocks in Madhya Pradesh
+const REAL_MP_SCHOOLS: RealMpSchoolDef[] = [
+  // BALAGHAT DISTRICT — Baihar Block (4)
+  { name: 'EMRS Raundatola, Baihar', block: 'Baihar', district: 'Balaghat', board: 'CBSE', setting: 'Semi-Urban', academicBias: 9, coCurrBias: 8 },
+  { name: 'Govt. HSS Garhi, Baihar', block: 'Baihar', district: 'Balaghat', board: 'State', setting: 'Rural', academicBias: -1, coCurrBias: 1 },
+  { name: 'Govt. HSS Damoh, Baihar', block: 'Baihar', district: 'Balaghat', board: 'State', setting: 'Rural', academicBias: -4, coCurrBias: -2 },
+  { name: 'Govt. Adi Balak Ashram, Baihar', block: 'Baihar', district: 'Balaghat', board: 'State', setting: 'Rural', academicBias: -6, coCurrBias: -3 },
 
-  // WEST (40)
-  { stateId: 'mh', stateName: 'Maharashtra', zone: 'West', cities: ['Mumbai', 'Pune', 'Nagpur', 'Nashik', 'Thane', 'Aurangabad'], academicBias: 6, coCurrBias: 7, count: 13 },
-  { stateId: 'gj', stateName: 'Gujarat', zone: 'West', cities: ['Ahmedabad', 'Surat', 'Vadodara', 'Rajkot', 'Gandhinagar'], academicBias: 4, coCurrBias: 3, count: 10 },
-  { stateId: 'rj', stateName: 'Rajasthan', zone: 'West', cities: ['Jaipur', 'Udaipur', 'Jodhpur', 'Kota', 'Ajmer'], academicBias: 1, coCurrBias: -1, count: 9 },
-  { stateId: 'mp', stateName: 'Madhya Pradesh', zone: 'West', cities: ['Indore', 'Bhopal', 'Gwalior', 'Jabalpur'], academicBias: -2, coCurrBias: -1, count: 6 },
-  { stateId: 'ga', stateName: 'Goa', zone: 'West', cities: ['Panaji', 'Margao'], academicBias: 5, coCurrBias: 8, count: 2 },
+  // BALAGHAT DISTRICT — Birsa Block (4)
+  { name: 'Adarsh Residential School, Malanjkhand', block: 'Birsa', district: 'Balaghat', board: 'CBSE', setting: 'Semi-Urban', academicBias: 7, coCurrBias: 6 },
+  { name: 'Govt. HSS Dhansua, Birsa', block: 'Birsa', district: 'Balaghat', board: 'State', setting: 'Rural', academicBias: -2, coCurrBias: 0 },
+  { name: 'Govt. HSS Bhanderi, Birsa', block: 'Birsa', district: 'Balaghat', board: 'State', setting: 'Rural', academicBias: -5, coCurrBias: -2 },
+  { name: 'Govt. HSS Pathri, Birsa', block: 'Birsa', district: 'Balaghat', board: 'State', setting: 'Rural', academicBias: -7, coCurrBias: -4 },
 
-  // EAST (36)
-  { stateId: 'wb', stateName: 'West Bengal', zone: 'East', cities: ['Kolkata', 'Siliguri', 'Durgapur', 'Howrah'], academicBias: 4, coCurrBias: 5, count: 9 },
-  { stateId: 'br', stateName: 'Bihar', zone: 'East', cities: ['Patna', 'Gaya', 'Bhagalpur', 'Muzaffarpur'], academicBias: -6, coCurrBias: -5, count: 7 },
-  { stateId: 'or', stateName: 'Odisha', zone: 'East', cities: ['Bhubaneswar', 'Cuttack', 'Rourkela'], academicBias: 1, coCurrBias: 1, count: 6 },
-  { stateId: 'jh', stateName: 'Jharkhand', zone: 'East', cities: ['Ranchi', 'Jamshedpur', 'Dhanbad'], academicBias: -2, coCurrBias: 1, count: 5 },
-  { stateId: 'ct', stateName: 'Chhattisgarh', zone: 'East', cities: ['Raipur', 'Bilaspur'], academicBias: -3, coCurrBias: -3, count: 4 },
-  { stateId: 'as', stateName: 'Assam', zone: 'East', cities: ['Guwahati', 'Dibrugarh'], academicBias: 0, coCurrBias: 4, count: 3 },
-  { stateId: 'sk', stateName: 'Sikkim', zone: 'East', cities: ['Gangtok'], academicBias: 3, coCurrBias: 6, count: 1 },
-  { stateId: 'ml', stateName: 'Meghalaya', zone: 'East', cities: ['Shillong'], academicBias: 2, coCurrBias: 7, count: 1 },
+  // MANDLA DISTRICT — Bichhiya Block (4)
+  { name: 'Govt. Excellence School, Bichhiya', block: 'Bichhiya', district: 'Mandla', board: 'State', setting: 'Semi-Urban', academicBias: 8, coCurrBias: 7 },
+  { name: 'Kanya Shiksha Parisar, Bichhiya', block: 'Bichhiya', district: 'Mandla', board: 'CBSE', setting: 'Semi-Urban', academicBias: 6, coCurrBias: 7 },
+  { name: 'Govt. MS Anjaniya, Bichhiya', block: 'Bichhiya', district: 'Mandla', board: 'State', setting: 'Rural', academicBias: -2, coCurrBias: 0 },
+  { name: 'Govt. MS Mocha, Bichhiya', block: 'Bichhiya', district: 'Mandla', board: 'State', setting: 'Rural', academicBias: -5, coCurrBias: -3 },
 
-  // SOUTH (42)
-  { stateId: 'ka', stateName: 'Karnataka', zone: 'South', cities: ['Bengaluru', 'Mysuru', 'Mangaluru', 'Hubballi'], academicBias: 7, coCurrBias: 6, count: 11 },
-  { stateId: 'tn', stateName: 'Tamil Nadu', zone: 'South', cities: ['Chennai', 'Coimbatore', 'Madurai', 'Tiruchirappalli'], academicBias: 6, coCurrBias: 4, count: 10 },
-  { stateId: 'tg', stateName: 'Telangana', zone: 'South', cities: ['Hyderabad', 'Warangal', 'Secunderabad'], academicBias: 5, coCurrBias: 3, count: 8 },
-  { stateId: 'kl', stateName: 'Kerala', zone: 'South', cities: ['Kochi', 'Thiruvananthapuram', 'Kozhikode', 'Thrissur'], academicBias: 9, coCurrBias: 7, count: 7 },
-  { stateId: 'ap', stateName: 'Andhra Pradesh', zone: 'South', cities: ['Visakhapatnam', 'Vijayawada', 'Tirupati'], academicBias: 3, coCurrBias: 0, count: 6 },
-];
+  // MANDLA DISTRICT — Mawai Block (4)
+  { name: 'Govt. Model HS, Mawai', block: 'Mawai', district: 'Mandla', board: 'State', setting: 'Semi-Urban', academicBias: 4, coCurrBias: 4 },
+  { name: 'Govt. HS Girls, Mawai', block: 'Mawai', district: 'Mandla', board: 'State', setting: 'Rural', academicBias: 1, coCurrBias: 2 },
+  { name: 'Govt. MS Nevra, Mawai', block: 'Mawai', district: 'Mandla', board: 'State', setting: 'Rural', academicBias: -6, coCurrBias: -3 },
+  { name: 'Govt. MS Mawai Jar, Mawai', block: 'Mawai', district: 'Mandla', board: 'State', setting: 'Rural', academicBias: -8, coCurrBias: -5 },
 
-const SCHOOL_BRANDS = [
-  'aLIGN Global Academy',
-  'aLIGN Heritage Public School',
-  'aLIGN Vidya Niketan',
-  'aLIGN Scholars International',
-  'aLIGN Saraswati Vidyalaya',
-  'aLIGN Horizon Model School',
-  'aLIGN Navodaya Heights',
-  'aLIGN Crestview Academy',
-  'aLIGN Meridian Public School',
-  'aLIGN Pinnacle Senior Secondary',
-  'aLIGN Lotus Valley Campus',
-  'aLIGN Takshashila Public School',
+  // DINDORI DISTRICT — Samnapur Block (4)
+  { name: 'CM Rise School, Chandrani', block: 'Samnapur', district: 'Dindori', board: 'CBSE', setting: 'Semi-Urban', academicBias: 10, coCurrBias: 9 },
+  { name: 'Kanya Shiksha Parisar, Samnapur', block: 'Samnapur', district: 'Dindori', board: 'State', setting: 'Semi-Urban', academicBias: 4, coCurrBias: 5 },
+  { name: 'Govt. MS Gorakhpur, Samnapur', block: 'Samnapur', district: 'Dindori', board: 'State', setting: 'Rural', academicBias: -3, coCurrBias: -1 },
+  { name: 'Govt. MS Bamhani, Samnapur', block: 'Samnapur', district: 'Dindori', board: 'State', setting: 'Rural', academicBias: -6, coCurrBias: -4 },
+
+  // DINDORI DISTRICT — Bajag Block (4)
+  { name: 'Govt. Kanya Shiksha Parisar, Bajag', block: 'Bajag', district: 'Dindori', board: 'State', setting: 'Semi-Urban', academicBias: 3, coCurrBias: 4 },
+  { name: 'Govt. MS Gadasarai, Bajag', block: 'Bajag', district: 'Dindori', board: 'State', setting: 'Rural', academicBias: -2, coCurrBias: -1 },
+  { name: 'Govt. PS Ajgar, Bajag', block: 'Bajag', district: 'Dindori', board: 'State', setting: 'Rural', academicBias: -8, coCurrBias: -5 },
+  { name: 'Govt. MS Andai, Bajag', block: 'Bajag', district: 'Dindori', board: 'State', setting: 'Rural', academicBias: -7, coCurrBias: -4 },
 ];
 
 const HEAD_FIRST = [
@@ -109,18 +97,20 @@ function buildSchools(): School[] {
   >[] = [];
 
   let idx = 1;
-  for (const tpl of STATE_TEMPLATES) {
-    for (let i = 0; i < tpl.count; i++) {
-      const city = tpl.cities[i % tpl.cities.length];
-      const brand = SCHOOL_BRANDS[(idx + i) % SCHOOL_BRANDS.length];
-      const name = `${brand}, ${city}${tpl.count > tpl.cities.length && i >= tpl.cities.length ? ' II' : ''}`;
-      const code = `ALN-${tpl.stateId.toUpperCase()}-${String(idx).padStart(3, '0')}`;
-
-      const boardRoll = rng();
-      const board: Board = boardRoll < 0.62 ? 'CBSE' : boardRoll < 0.84 ? 'ICSE' : 'State';
-
-      const settingRoll = rng();
-      const setting: SettingType = settingRoll < 0.58 ? 'Urban' : settingRoll < 0.84 ? 'Semi-Urban' : 'Rural';
+  for (const sDef of REAL_MP_SCHOOLS) {
+    {
+      const tpl = {
+        stateId: 'mp',
+        stateName: 'Madhya Pradesh',
+        zone: 'West' as Zone,
+        academicBias: sDef.academicBias,
+        coCurrBias: sDef.coCurrBias,
+      };
+      const city = `${sDef.block}, ${sDef.district}`;
+      const name = sDef.name;
+      const code = `AEA-${sDef.district.slice(0, 3).toUpperCase()}-${String(idx).padStart(2, '0')}`;
+      const board: Board = sDef.board;
+      const setting: SettingType = sDef.setting;
       const settingBonus = setting === 'Urban' ? 4 : setting === 'Semi-Urban' ? 0 : -4;
       const boardBonus = board === 'ICSE' ? 3 : board === 'CBSE' ? 1.5 : -2.5;
 

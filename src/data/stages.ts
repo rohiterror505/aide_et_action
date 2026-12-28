@@ -2,8 +2,7 @@ export type StageId =
   | 'foundational'
   | 'middle'
   | 'preparatory'
-  | 'secondary'
-  | 'senior';
+  | 'secondary';
 
 export interface CompetencyDef {
   code: string;
@@ -32,14 +31,14 @@ export interface LearningStage {
 }
 
 export const SUBJECT_COLORS: Record<string, { color: string; softBg: string; textColor: string }> = {
-  Language: { color: '#f97316', softBg: '#fff7ed', textColor: '#c2410c' },
-  Hindi: { color: '#e11d48', softBg: '#fff1f2', textColor: '#be123c' },
-  Mathematics: { color: '#f59e0b', softBg: '#fffbeb', textColor: '#b45309' },
-  EVS: { color: '#0ea5e9', softBg: '#f0f9ff', textColor: '#0369a1' },
-  Science: { color: '#0284c7', softBg: '#f0f9ff', textColor: '#0369a1' },
-  'Social Science': { color: '#10b981', softBg: '#ecfdf5', textColor: '#047857' },
-  Physics: { color: '#2563eb', softBg: '#eff6ff', textColor: '#1d4ed8' },
-  Chemistry: { color: '#8b5cf6', softBg: '#f5f3ff', textColor: '#6d28d9' },
+  Language: { color: '#38bdf8', softBg: '#e0f2fe', textColor: '#0284c7' },
+  Hindi: { color: '#f472b6', softBg: '#fce7f3', textColor: '#db2777' },
+  Mathematics: { color: '#facc15', softBg: '#fef9c3', textColor: '#a16207' },
+  EVS: { color: '#22d3ee', softBg: '#cffafe', textColor: '#0e7490' },
+  Science: { color: '#60a5fa', softBg: '#dbeafe', textColor: '#1d4ed8' },
+  'Social Science': { color: '#2dd4bf', softBg: '#ccfbf1', textColor: '#0f766e' },
+  Physics: { color: '#818cf8', softBg: '#e0e7ff', textColor: '#4338ca' },
+  Chemistry: { color: '#e879f9', softBg: '#fae8ff', textColor: '#a21caf' },
 };
 
 function makeSubj(
@@ -203,40 +202,8 @@ export const LEARNING_STAGES: LearningStage[] = [
       ]),
     ],
   },
-  {
-    id: 'senior',
-    label: 'Senior Secondary Stage',
-    shortLabel: 'Senior Secondary',
-    grades: ['Class 11', 'Class 12'],
-    gradeRange: '11–12',
-    subjects: [
-      makeSubj('language', 'Language', 'English', [
-        { code: 'C-1.1', title: 'Synthesises multiple texts and critiques complex viewpoints', offset: 4 },
-        { code: 'C-1.2', title: 'Analyses rhetoric, subtext, and literary techniques rigorously', offset: -1 },
-        { code: 'C-2.1', title: 'Composes structured research summaries and persuasive essays', offset: -3 },
-      ]),
-      makeSubj('math', 'Mathematics', 'Mathematics', [
-        { code: 'C-1.1', title: 'Applies functions, limits, derivatives, and differential calculus', offset: -4 },
-        { code: 'C-1.2', title: 'Solves integration and differential equation applications', offset: -7 },
-        { code: 'C-2.1', title: 'Uses matrices, determinants, and vector 3D geometry', offset: 2 },
-        { code: 'C-3.1', title: 'Models conditional probability and linear programming problems', offset: 0 },
-      ]),
-      makeSubj('physics', 'Physics', 'Physics', [
-        { code: 'C-1.1', title: 'Applies kinematics, rotational dynamics, and conservation laws', offset: -5 },
-        { code: 'C-1.2', title: 'Solves electrostatics, current electricity, and EMI problems', offset: -3 },
-        { code: 'C-2.1', title: 'Analyses wave optics, interference, and modern physics concepts', offset: 1 },
-        { code: 'C-2.2', title: 'Interprets experimental graphs, uncertainties, and derivations', offset: 2 },
-      ]),
-      makeSubj('chemistry', 'Chemistry', 'Chemistry', [
-        { code: 'C-1.1', title: 'Applies thermodynamics, equilibrium, and chemical kinetics', offset: -4 },
-        { code: 'C-1.2', title: 'Explains coordination compounds and d/f-block periodic trends', offset: 2 },
-        { code: 'C-2.1', title: 'Predicts organic reaction pathways and functional group tests', offset: -6 },
-        { code: 'C-2.2', title: 'Solves stoichiometry, electrochemistry, and solution numericals', offset: 0 },
-      ]),
-    ],
-  },
 ];
 
 export function getStageById(id: StageId): LearningStage {
-  return LEARNING_STAGES.find((s) => s.id === id) ?? LEARNING_STAGES[2]; // default Preparatory
+  return LEARNING_STAGES.find((s) => s.id === id) ?? LEARNING_STAGES[1]; // default Middle
 }

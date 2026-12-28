@@ -4,9 +4,11 @@ import { SCHOOLS } from './data/schoolsData';
 import { getCommonSubjectsForGrade } from './data/benchmarks';
 import { ActiveView, GradeKey, School, Zone } from './types/school';
 import { getStageById, StageId } from './data/stages';
+import { AeaDistrictId } from './data/aeaTargets';
 import { AcademicScope, computeScopedSchools } from './utils/academicScope';
 import { ReportMode, Sidebar } from './components/Sidebar';
 import { AlignLogo } from './components/AlignLogo';
+import { AideEtActionLogo } from './components/AideEtActionLogo';
 import { ScientificScopeBar } from './components/ScientificScopeBar';
 import { ExecutiveOverview } from './components/ExecutiveOverview';
 import { IndiaMapExplorer } from './components/IndiaMapExplorer';
@@ -28,7 +30,9 @@ const VIEW_LABELS: Record<ActiveView, string> = {
 
 export function App() {
   const [activeView, setActiveView] = useState<ActiveView>('marks');
-  const [selectedStage, setSelectedStage] = useState<StageId>('secondary');
+  const [selectedStage, setSelectedStage] = useState<StageId>('middle');
+  const [mpDistrictId, setMpDistrictId] = useState<AeaDistrictId | null>(null);
+  const [mpBlockId, setMpBlockId] = useState<string | null>(null);
   const [mapMode, setMapMode] = useState<ReportMode>('marks');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -78,6 +82,11 @@ export function App() {
       ...prev,
       subjects: getCommonSubjectsForGrade(prev.grade),
     }));
+  };
+
+  const handleChangeMpScope = (districtId: AeaDistrictId | null, blockId: string | null) => {
+    setMpDistrictId(districtId);
+    setMpBlockId(blockId);
   };
 
   const handleChangeZone = (zone: Zone | 'All') => {
@@ -131,8 +140,8 @@ export function App() {
       ? `${mapMode === 'marks' ? 'Marks-Wise' : mapMode === 'competency' ? 'Competency-Wise' : 'Bloom’s'} · ${activeStageMeta.shortLabel}`
       : null;
 
-  // Marks-Wise, Competency-Wise, Map & Compare have their own 5-Stage (1-2, 3-5, 6-8, 9-10, 11-12) controls
-  const showGlobalScopeBar = activeView === 'overview';
+  // All active views now use the integrated MP Map + 4 NGO Stage pills
+  const showGlobalScopeBar = false;
 
   return (
     <div className="min-h-screen bg-[#f4f7fb] text-slate-900 flex">
@@ -181,7 +190,7 @@ export function App() {
         }`}
       >
         {/* Desktop Top Utility Bar */}
-        <header className="hidden lg:flex sticky top-0 z-30 h-[52px] bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-6 items-center justify-between shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <header className="hidden lg:flex sticky top-0 z-30 h-[66px] bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-6 items-center justify-between shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex items-center gap-2 text-xs min-w-0">
               <span className="font-semibold text-slate-400 whitespace-nowrap">
@@ -200,22 +209,27 @@ export function App() {
                 </>
               )}
             </div>
-            <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-[#114b9e] bg-blue-50/90 border border-blue-200/80 px-2.5 py-0.5 rounded-full whitespace-nowrap">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              160 Schools · 4 Zones
+            <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-[#114b9e] bg-sky-50 border border-sky-200/80 px-2.5 py-0.5 rounded-full whitespace-nowrap">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+              MP · 3 Districts · 6 Blocks · 60 GPs
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setDescriptorsOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-blue-200/90 bg-white hover:bg-[#114b9e] text-[#114b9e] hover:text-white text-xs font-bold shadow-xs transition-all duration-150 shrink-0"
-            title="Open Descriptors & Guide (i)"
-            aria-label="Open Descriptors & Guide"
-          >
-            <Info className="w-3.5 h-3.5" />
-            <span>Descriptors</span>
-          </button>
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setDescriptorsOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-blue-200/90 bg-white hover:bg-[#114b9e] text-[#114b9e] hover:text-white text-xs font-bold shadow-xs transition-all duration-150 shrink-0"
+              title="Open Descriptors & Guide (i)"
+              aria-label="Open Descriptors & Guide"
+            >
+              <Info className="w-3.5 h-3.5" />
+              <span>Descriptors</span>
+            </button>
+            <div className="bg-white rounded-xl border border-sky-100 px-3 py-1.5 shadow-xs shrink-0">
+              <AideEtActionLogo className="h-[42px]" />
+            </div>
+          </div>
         </header>
 
         {/* Mobile Top Bar */}
@@ -262,7 +276,7 @@ export function App() {
         {/* Active View Body */}
         <main
           key={activeView}
-          className={`flex-1 p-4 sm:p-5 lg:p-6 max-w-[1600px] w-full mx-auto animate-fade-in ${
+          className={`flex-1 p-3 sm:p-4 max-w-[1600px] w-full mx-auto animate-fade-in ${
             pinnedIds.length > 0 && activeView !== 'compare' ? 'pb-24' : ''
           }`}
         >
@@ -277,6 +291,11 @@ export function App() {
               pinnedIds={pinnedIds}
               onTogglePin={handleTogglePin}
               onNavigate={handleNavigate}
+              mpDistrictId={mpDistrictId}
+              mpBlockId={mpBlockId}
+              onChangeMpScope={handleChangeMpScope}
+              stageId={selectedStage}
+              onChangeStage={setSelectedStage}
             />
           )}
 
@@ -305,7 +324,9 @@ export function App() {
               onTogglePin={handleTogglePin}
               stageId={selectedStage}
               onChangeStage={setSelectedStage}
-              onOpenMap={() => handleSelectReportMap('marks')}
+              mpDistrictId={mpDistrictId}
+              mpBlockId={mpBlockId}
+              onChangeMpScope={handleChangeMpScope}
             />
           )}
 
@@ -318,7 +339,9 @@ export function App() {
               onTogglePin={handleTogglePin}
               stageId={selectedStage}
               onChangeStage={setSelectedStage}
-              onOpenMap={() => handleSelectReportMap('competency')}
+              mpDistrictId={mpDistrictId}
+              mpBlockId={mpBlockId}
+              onChangeMpScope={handleChangeMpScope}
             />
           )}
 
@@ -331,7 +354,9 @@ export function App() {
               onTogglePin={handleTogglePin}
               stageId={selectedStage}
               onChangeStage={setSelectedStage}
-              onOpenMap={() => handleSelectReportMap('blooms')}
+              mpDistrictId={mpDistrictId}
+              mpBlockId={mpBlockId}
+              onChangeMpScope={handleChangeMpScope}
             />
           )}
 

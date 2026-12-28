@@ -1,17 +1,17 @@
 import { Zone } from '../types/school';
 
 export const ZONE_COLORS: Record<Zone, string> = {
-  North: '#1d4ed8',
-  East: '#f97316',
-  South: '#10b981',
-  West: '#8b5cf6',
+  North: '#38bdf8',
+  East: '#f472b6',
+  South: '#2dd4bf',
+  West: '#818cf8',
 };
 
 export const ZONE_SOFT_BG: Record<Zone, string> = {
-  North: '#dbeafe',
-  East: '#ffedd5',
-  South: '#d1fae5',
-  West: '#ede9fe',
+  North: '#e0f2fe',
+  East: '#fce7f3',
+  South: '#ccfbf1',
+  West: '#e0e7ff',
 };
 
 export const QUADRANT_META = {

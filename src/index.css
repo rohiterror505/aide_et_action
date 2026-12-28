@@ -19,9 +19,9 @@
 
 body {
   margin: 0;
-  background: linear-gradient(180deg, #f6f9fd 0%, #eff4fa 100%);
+  background: linear-gradient(160deg, #f1f7fc 0%, #f6f8fc 50%, #fbf3f6 100%);
   background-attachment: fixed;
-  color: #0f172a;
+  color: #1e293b;
 }
 
 /* Crisp custom scrollbars matching aLIGN style */
@@ -95,4 +95,153 @@ button {
 
 .animate-slide-in-right {
   animation: slideInRight 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Aide et Action Personalized Map Animations */
+@keyframes aeaPulseRing {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.9;
+  }
+  70% {
+    transform: scale(2.35);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.35);
+    opacity: 0;
+  }
+}
+
+@keyframes aeaFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes aeaDashFlow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+@keyframes aeaZoomIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.94) translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes aeaGlowBreath {
+  0%, 100% {
+    filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.48));
+  }
+  50% {
+    filter: drop-shadow(0 0 20px rgba(244, 114, 182, 0.56)) drop-shadow(0 0 10px rgba(250, 204, 21, 0.5));
+  }
+}
+
+@keyframes aeaShimmer {
+  0% {
+    background-position: -200% center;
+  }
+  100% {
+    background-position: 200% center;
+  }
+}
+
+.aea-pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: aeaPulseRing 2.2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+.aea-pulse-ring-delay {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: aeaPulseRing 2.2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+  animation-delay: 0.75s;
+}
+
+.aea-float {
+  animation: aeaFloat 3.6s ease-in-out infinite;
+}
+
+.aea-dash-flow {
+  stroke-dasharray: 6 8;
+  animation: aeaDashFlow 1.2s linear infinite;
+}
+
+.aea-zoom-in {
+  animation: aeaZoomIn 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.aea-mp-glow {
+  animation: aeaGlowBreath 2.8s ease-in-out infinite;
+}
+
+.aea-badge-shimmer {
+  background: linear-gradient(100deg, rgba(255,255,255,0.97) 0%, rgba(240,249,255,0.98) 32%, rgba(254,249,195,0.92) 52%, rgba(253,242,248,0.97) 72%, rgba(255,255,255,0.97) 100%);
+  background-size: 220% auto;
+  animation: aeaShimmer 5s linear infinite;
+}
+
+/* Crisp 3D Pop-Out Map Stage (no blurry GPU text rasterization) */
+.aea-3d-stage {
+  position: relative;
+}
+
+.aea-3d-india {
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.aea-3d-india:hover {
+  transform: translateY(-3px) scale(1.02);
+}
+
+@keyframes aea3dPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.86) translateY(18px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.03) translateY(-4px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.aea-3d-pop-in {
+  animation: aea3dPopIn 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.aea-3d-pop-in:hover {
+  transform: translateY(-2px) scale(1.015);
+}
+
+.aea-3d-block {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), filter 220ms ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.aea-3d-block:hover {
+  transform: translateY(-5px) scale(1.045);
+  filter: drop-shadow(0 10px 14px rgba(15, 23, 42, 0.28)) brightness(1.06);
+}
+
+.aea-3d-block-active {
+  transform: translateY(-7px) scale(1.06);
+  filter: drop-shadow(0 14px 18px rgba(15, 23, 42, 0.32)) brightness(1.08);
 }

@@ -24,6 +24,7 @@ import {
 import { School, Zone } from '../types/school';
 import { ZONE_COLORS } from '../data/benchmarks';
 import { getStageById, StageId } from '../data/stages';
+import { AEA_DISTRICTS, AeaDistrictId, getAeaScopeLabel, getAeaScopeOffset } from '../data/aeaTargets';
 import { avg, round1, ZONES } from '../utils/analytics';
 import {
   BLOOM_LEVEL_DEFS,
@@ -32,8 +33,9 @@ import {
   getSchoolBloomScore,
   getZoneBloomBreakdown,
 } from '../utils/stageAnalytics';
-import { ButterflyHalf, ButterflyRow } from './MarksWisePanels';
+import { ButterflyHalf, ButterflyRow, UrgentSupportBanner } from './MarksWisePanels';
 import { FourBandBar } from './FourBandBar';
+import { MpCompactMapCard } from './MpCompactMapCard';
 
 interface BloomsLevelsViewProps {
   allSchools: School[];
@@ -44,6 +46,9 @@ interface BloomsLevelsViewProps {
   stageId?: StageId;
   onChangeStage?: (id: StageId) => void;
   onOpenMap?: () => void;
+  mpDistrictId?: AeaDistrictId | null;
+  mpBlockId?: string | null;
+  onChangeMpScope?: (districtId: AeaDistrictId | null, blockId: string | null) => void;
 }
 
 type DrillMode = 'butterfly' | 'zones' | 'schools';
@@ -55,11 +60,25 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
   pinnedIds,
   onTogglePin,
   stageId: controlledStageId,
-  onChangeStage,
-  onOpenMap,
+  mpDistrictId = null,
+  mpBlockId = null,
+  onChangeMpScope,
 }) => {
-  const [localStageId, setLocalStageId] = useState<StageId>('preparatory');
-  const stageId = controlledStageId ?? localStageId;
+  const stageId = controlledStageId ?? 'middle';
+  const [localDistrictId, setLocalDistrictId] = useState<AeaDistrictId | null>(null);
+  const [localBlockId, setLocalBlockId] = useState<string | null>(null);
+  const activeDistrictId = onChangeMpScope ? mpDistrictId : localDistrictId;
+  const activeBlockId = onChangeMpScope ? mpBlockId : localBlockId;
+  const handleSelectMpScope = (d: AeaDistrictId | null, b: string | null) => {
+    if (onChangeMpScope) onChangeMpScope(d, b);
+    else {
+      setLocalDistrictId(d);
+      setLocalBlockId(b);
+    }
+  };
+  const scopeOffset = getAeaScopeOffset(activeDistrictId, activeBlockId);
+  const scopeLabel = getAeaScopeLabel(activeDistrictId, activeBlockId);
+  const clampPct = (v: number) => Math.max(0, Math.min(100, round1(v)));
   const [selectedGrade, setSelectedGrade] = useState<string | 'All'>('All');
   const [subjectId, setSubjectId] = useState<string>('science');
   const [selectedLevel, setSelectedLevel] = useState<BloomLevelKey>('apply');
@@ -83,10 +102,18 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
     [stage, subjectId]
   );
 
-  const scopedSchools = useMemo(
-    () => (zoneFilter === 'All' ? allSchools : allSchools.filter((s) => s.zone === zoneFilter)),
-    [allSchools, zoneFilter]
-  );
+  const scopedSchools = useMemo(() => {
+    let list = allSchools;
+    if (activeDistrictId) {
+      const distName = activeDistrictId.toLowerCase();
+      list = list.filter((s) => s.city.toLowerCase().includes(distName));
+    }
+    if (activeBlockId) {
+      const blockMatch = activeBlockId === 'bichiya' ? 'bichhiya' : activeBlockId.toLowerCase();
+      list = list.filter((s) => s.city.toLowerCase().includes(blockMatch));
+    }
+    return list.length ? list : allSchools;
+  }, [allSchools, activeDistrictId, activeBlockId]);
 
   const activeLevelDef = useMemo(
     () => BLOOM_LEVEL_DEFS.find((b) => b.key === selectedLevel) ?? BLOOM_LEVEL_DEFS[0],
@@ -113,14 +140,63 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
     const netScore = round1(
       avg(allSchools.map((s) => getSchoolBloomScore(s, stage, activeSubject, selectedLevel, selectedGrade)))
     );
-    if (zoneFilter === 'All') {
-      return [{ name: 'Group Avg (160)', score: netScore, fill: activeLevelDef.color }];
+    if (!activeDistrictId) {
+      return [{ name: 'MP Avg (60 GPs)', score: netScore, fill: activeLevelDef.color }];
     }
     return [
-      { name: 'Group Avg (160)', score: netScore, fill: '#94a3b8' },
-      { name: `${zoneFilter} Zone`, score: scopeScore, fill: activeLevelDef.color },
+      { name: 'MP Avg (60 GPs)', score: netScore, fill: '#94a3b8' },
+      { name: scopeLabel.split(' · ').slice(-1)[0].replace(' District', ''), score: clampPct(scopeScore + scopeOffset), fill: activeLevelDef.color },
     ];
-  }, [scopedSchools, allSchools, stage, activeSubject, selectedLevel, activeLevelDef.color, zoneFilter, selectedGrade]);
+  }, [scopedSchools, allSchools, stage, activeSubject, selectedLevel, activeLevelDef.color, selectedGrade, activeDistrictId, scopeOffset, scopeLabel]);
+
+  // Distinct District LOTS vs HOTS comparison (Dindori, Mandla, Balaghat)
+  const districtLotsHots = useMemo(() => {
+    return AEA_DISTRICTS.map((d) => {
+      const ds = allSchools.filter((s) => s.city.toLowerCase().includes(d.id.toLowerCase()));
+      const lots = ds.length
+        ? round1(
+            avg(
+              BLOOM_LEVEL_DEFS.filter((b) => b.tier === 'LOTS').map((b) =>
+                avg(ds.map((s) => getSchoolBloomScore(s, stage, activeSubject, b.key, selectedGrade)))
+              )
+            )
+          )
+        : 0;
+      const hots = ds.length
+        ? round1(
+            avg(
+              BLOOM_LEVEL_DEFS.filter((b) => b.tier === 'HOTS').map((b) =>
+                avg(ds.map((s) => getSchoolBloomScore(s, stage, activeSubject, b.key, selectedGrade)))
+              )
+            )
+          )
+        : 0;
+      return { id: d.id, name: d.name, LOTS: lots, HOTS: hots };
+    });
+  }, [allSchools, stage, activeSubject, selectedGrade]);
+
+  // Distinct 6-Block comparison for the selected Bloom's level
+  const blockBloomCompare = useMemo(() => {
+    const blocks: { districtId: AeaDistrictId; blockId: string; name: string; color: string; match: string }[] = [];
+    for (const d of AEA_DISTRICTS) {
+      for (const b of d.blocks) {
+        blocks.push({
+          districtId: d.id,
+          blockId: b.id,
+          name: b.name,
+          color: d.color,
+          match: b.id === 'bichiya' ? 'bichhiya' : b.id.toLowerCase(),
+        });
+      }
+    }
+    return blocks.map((b) => {
+      const bs = allSchools.filter((s) => s.city.toLowerCase().includes(b.match));
+      const score = bs.length
+        ? round1(avg(bs.map((s) => getSchoolBloomScore(s, stage, activeSubject, selectedLevel, selectedGrade))))
+        : 0;
+      return { ...b, score };
+    });
+  }, [allSchools, stage, activeSubject, selectedLevel, selectedGrade]);
 
   // Bottom zone breakdown
   const zoneBars = useMemo(
@@ -214,41 +290,115 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
             Bloom’s Taxonomy Levels — Reporting &amp; Comparison
           </h1>
           <p className="text-[13px] text-slate-500 mt-0.5">
-            Compare all 160 schools across <b>Remember · Understand (LOTS)</b> and <b>Apply · Analyze · Evaluate · Create (HOTS)</b>
+            <b>LOTS</b> (Remember · Understand) &amp; <b>HOTS</b> (Apply · Analyze · Evaluate · Create)
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
           <select
+            value={activeDistrictId ?? 'All'}
+            onChange={(e) => {
+              const val = e.target.value;
+              handleSelectMpScope(val === 'All' ? null : (val as AeaDistrictId), null);
+            }}
+            className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-[#114b9e]"
+          >
+            <option value="All">All Districts (3)</option>
+            {AEA_DISTRICTS.map((d) => (
+              <option key={d.id} value={d.id}>{d.name}</option>
+            ))}
+          </select>
+
+          <select
+            value={activeBlockId ?? 'All'}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (val === 'All') {
+                handleSelectMpScope(activeDistrictId, null);
+              } else {
+                const owner = AEA_DISTRICTS.find((d) => d.blocks.some((b) => b.id === val));
+                handleSelectMpScope(owner?.id ?? activeDistrictId, val);
+              }
+            }}
+            className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-[#114b9e]"
+          >
+            <option value="All">All Blocks ({activeDistrictId ? 2 : 6})</option>
+            {(activeDistrictId
+              ? AEA_DISTRICTS.filter((d) => d.id === activeDistrictId)
+              : AEA_DISTRICTS
+            ).flatMap((d) =>
+              d.blocks.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name} {!activeDistrictId ? `(${d.name})` : ''}
+                </option>
+              ))
+            )}
+          </select>
+
+          <select
             value={selectedGrade}
             onChange={(e) => setSelectedGrade(e.target.value)}
-            className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-[#114b9e]"
+            className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-[#114b9e]"
           >
             <option value="All">All Classes ({stage.gradeRange})</option>
             {stage.grades.map((g) => (
               <option key={g} value={g}>{g}</option>
             ))}
           </select>
+        </div>
+      </div>
 
-          <select
-            value={zoneFilter}
-            onChange={(e) => onChangeZone(e.target.value as Zone | 'All')}
-            className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-[#114b9e]"
-          >
-            <option value="All">All India Zones (160)</option>
-            {ZONES.map((z) => (
-              <option key={z} value={z}>{z} Zone</option>
-            ))}
-          </select>
-
-          {onOpenMap && (
-            <button
-              onClick={onOpenMap}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-[#114b9e] text-[#114b9e] hover:text-white text-xs font-bold transition-colors"
-            >
-              <MapPin className="w-3.5 h-3.5" /> India Map
-            </button>
-          )}
+      {/* Balanced Hero Row: Large 3D Map + Linked Bloom's Summary */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+        <div className="xl:col-span-6">
+          <MpCompactMapCard
+            selectedDistrictId={activeDistrictId}
+            selectedBlockId={activeBlockId}
+            onSelectScope={handleSelectMpScope}
+            stageLabel={stage.shortLabel}
+          />
+        </div>
+        <div className="xl:col-span-6 card-surface p-4 flex flex-col justify-between gap-3">
+          <div>
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-600">
+              {scopeLabel} · {stage.label} ({stage.gradeRange})
+            </div>
+            <h2 className="text-[15px] font-extrabold text-slate-900">
+              {activeSubject.label} — LOTS &amp; HOTS Profile
+            </h2>
+          </div>
+          <div className="h-[340px] w-full rounded-xl bg-slate-50/60 border border-slate-100 p-2.5">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={BLOOM_LEVEL_DEFS.map((b, idx) => ({
+                  label: b.label,
+                  score: clampPct(
+                    avg(
+                      scopedSchools.map((s) =>
+                        getSchoolBloomScore(s, stage, activeSubject, b.key, selectedGrade)
+                      )
+                    ) + scopeOffset
+                  ),
+                  color: ['#38bdf8', '#60a5fa', '#facc15', '#2dd4bf', '#f472b6', '#e879f9'][idx % 6],
+                }))}
+                margin={{ top: 14, right: 10, left: -24, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <XAxis dataKey="label" tick={{ fontSize: 10, fontWeight: 600 }} />
+                <YAxis domain={[0, 100]} tick={{ fontSize: 9.5 }} />
+                <Tooltip formatter={(v: number) => [`${v}%`, scopeLabel]} />
+                <Bar dataKey="score" radius={[5, 5, 0, 0]} barSize={32}>
+                  {BLOOM_LEVEL_DEFS.map((b, idx) => (
+                    <Cell
+                      key={b.key}
+                      fill={['#38bdf8', '#60a5fa', '#facc15', '#2dd4bf', '#f472b6', '#e879f9'][idx % 6]}
+                    />
+                  ))}
+                  <LabelList dataKey="score" position="top" formatter={(v: number) => `${v}%`} style={{ fontSize: 10, fontWeight: 800, fill: '#334155' }} />
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         </div>
       </div>
 
@@ -323,71 +473,115 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
         </div>
 
         <div className="p-4 space-y-4">
-          {/* Top Row: Left = All 6 Bloom's levels at a glance · Right = Selected Level Descriptor Bar */}
+          {/* Logical Comparative Row: District LOTS vs HOTS + All 6 Blocks Comparison (NO repeated charts!) */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-            <div className="xl:col-span-6 border border-slate-200 rounded-xl p-4 bg-white">
-              <div className="text-xs font-bold text-slate-800 mb-2">
-                All Bloom’s levels for {activeSubject.label} at a glance
-                <span className="font-normal text-slate-400 ml-1.5">(click bar to select)</span>
+            <div className="xl:col-span-5 border border-slate-200 rounded-xl p-4 bg-white">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <div className="text-xs font-bold text-slate-800">
+                  District Comparison — LOTS vs HOTS
+                </div>
+                <div className="flex items-center gap-2 text-[10px] font-bold">
+                  <span className="inline-flex items-center gap-1 text-sky-600">
+                    <span className="w-2 h-2 rounded-full bg-sky-400" /> LOTS
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-pink-600">
+                    <span className="w-2 h-2 rounded-full bg-pink-400" /> HOTS
+                  </span>
+                </div>
               </div>
-              <div className="h-[230px] min-h-[230px] w-full">
+              <div className="h-[225px] min-h-[225px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={atAGlanceData} margin={{ top: 20, right: 12, left: -18, bottom: 8 }}>
+                  <BarChart data={districtLotsHots} margin={{ top: 18, right: 10, left: -20, bottom: 4 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fontSize: 11, fontWeight: 700, fill: '#334155' }} />
-                    <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: '#64748b' }} unit="%" />
-                    <Tooltip formatter={(val: number, name: string) => [`${val}%`, name]} />
+                    <XAxis dataKey="name" tick={{ fontSize: 11, fontWeight: 700, fill: '#334155' }} />
+                    <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 10, fill: '#64748b' }} />
+                    <Tooltip
+                      cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }}
+                      formatter={(val: number, name: string) => [`${val}%`, name]}
+                    />
                     <Bar
-                      dataKey="score"
-                      name="Avg Mastery %"
+                      dataKey="LOTS"
+                      fill="#38bdf8"
                       radius={[5, 5, 0, 0]}
-                      barSize={34}
+                      barSize={22}
                       className="cursor-pointer"
                       onClick={(d) => {
-                        if (d && d.key) setSelectedLevel(d.key as BloomLevelKey);
+                        if (d && d.id) handleSelectMpScope(d.id as AeaDistrictId, null);
                       }}
                     >
-                      {atAGlanceData.map((entry) => (
-                        <Cell
-                          key={entry.key}
-                          fill={entry.color}
-                          fillOpacity={entry.key === selectedLevel ? 1 : 0.42}
-                        />
-                      ))}
-                      <LabelList dataKey="score" position="top" formatter={(v: number) => `${v}%`} style={{ fontSize: 10.5, fontWeight: 700, fill: '#334155' }} />
+                      <LabelList dataKey="LOTS" position="top" formatter={(v: number) => `${v}%`} style={{ fontSize: 9.5, fontWeight: 800, fill: '#0369a1' }} />
+                    </Bar>
+                    <Bar
+                      dataKey="HOTS"
+                      fill="#f472b6"
+                      radius={[5, 5, 0, 0]}
+                      barSize={22}
+                      className="cursor-pointer"
+                      onClick={(d) => {
+                        if (d && d.id) handleSelectMpScope(d.id as AeaDistrictId, null);
+                      }}
+                    >
+                      <LabelList dataKey="HOTS" position="top" formatter={(v: number) => `${v}%`} style={{ fontSize: 9.5, fontWeight: 800, fill: '#be185d' }} />
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            <div className="xl:col-span-6 border border-slate-200 rounded-xl p-4 bg-white flex flex-col">
-              <div className="text-xs font-bold text-slate-800 leading-snug mb-2 flex items-center gap-1.5 flex-wrap">
-                <span className="px-2 py-0.5 rounded text-white" style={{ backgroundColor: activeLevelDef.color }}>
-                  {activeLevelDef.label}
-                </span>
-                <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${activeLevelDef.tier === 'HOTS' ? 'bg-violet-100 text-violet-700' : 'bg-amber-100 text-amber-800'}`}>
-                  {activeLevelDef.tier}
-                </span>
-                <span className="text-slate-600 font-medium">{activeLevelDef.desc}</span>
+            <div className="xl:col-span-7 border border-slate-200 rounded-xl p-4 bg-white">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5 flex-wrap">
+                  All 6 Blocks Comparison —
+                  <span className="px-1.5 py-0.5 rounded text-white text-[10.5px]" style={{ backgroundColor: activeLevelDef.color }}>
+                    {activeLevelDef.label}
+                  </span>
+                </div>
+                <span className="text-[10px] text-slate-400">Color-coded by district · click to filter</span>
               </div>
-              <div className="h-[210px] min-h-[210px] w-full flex-1">
+              <div className="h-[225px] min-h-[225px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={compareAvgData} layout="vertical" margin={{ top: 18, right: 44, left: 10, bottom: 8 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
-                    <XAxis type="number" domain={[0, 100]} unit="%" tick={{ fontSize: 10.5, fill: '#64748b' }} />
-                    <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11.5, fontWeight: 700, fill: '#334155' }} />
-                    <Tooltip formatter={(val: number, name: string) => [`${val}%`, name]} />
-                    <Bar dataKey="score" name="Mastery %" radius={[0, 6, 6, 0]} barSize={30}>
-                      {compareAvgData.map((d) => (
-                        <Cell key={d.name} fill={d.fill} />
+                  <BarChart data={blockBloomCompare} margin={{ top: 18, right: 10, left: -20, bottom: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                    <XAxis dataKey="name" tick={{ fontSize: 10.5, fontWeight: 700, fill: '#334155' }} />
+                    <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 10, fill: '#64748b' }} />
+                    <Tooltip
+                      cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }}
+                      formatter={(val: number) => [`${val}%`, `${activeLevelDef.label} (${activeLevelDef.tier})`]}
+                    />
+                    <Bar
+                      dataKey="score"
+                      radius={[6, 6, 0, 0]}
+                      barSize={36}
+                      className="cursor-pointer"
+                      onClick={(d) => {
+                        if (d && d.districtId && d.blockId) {
+                          handleSelectMpScope(d.districtId as AeaDistrictId, String(d.blockId));
+                        }
+                      }}
+                    >
+                      {blockBloomCompare.map((entry) => (
+                        <Cell
+                          key={entry.blockId}
+                          fill={entry.color}
+                          fillOpacity={!activeBlockId || activeBlockId === entry.blockId ? 0.95 : 0.35}
+                        />
                       ))}
-                      <LabelList dataKey="score" position="right" formatter={(v: number) => `${v}%`} style={{ fontSize: 12, fontWeight: 800, fill: '#0f172a' }} />
+                      <LabelList dataKey="score" position="top" formatter={(v: number) => `${v}%`} style={{ fontSize: 10.5, fontWeight: 800, fill: '#0f172a' }} />
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
+          </div>
+
+          <div className="rounded-lg bg-slate-50 border border-slate-100 px-3 py-2 text-[11.5px] text-slate-600 flex items-center gap-2 flex-wrap">
+            <span className="px-2 py-0.5 rounded text-white text-[10.5px] font-bold" style={{ backgroundColor: activeLevelDef.color }}>
+              {activeLevelDef.label}
+            </span>
+            <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${activeLevelDef.tier === 'HOTS' ? 'bg-pink-100 text-pink-700' : 'bg-sky-100 text-sky-700'}`}>
+              {activeLevelDef.tier}
+            </span>
+            <span>{activeLevelDef.desc}</span>
           </div>
 
           {/* Bottom Full-Width Drill-Down Card: 4-Band Scale | By Zone | Problem Schools */}
@@ -471,6 +665,12 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
                   <span className="inline-flex items-center gap-1.5"><span className="w-3 h-2.5 rounded-[2px] border border-slate-700 bg-[#3b82f6]" /> 61–80% Good</span>
                   <span className="inline-flex items-center gap-1.5"><span className="w-3 h-2.5 rounded-[2px] border border-slate-700 bg-[#10b981]" /> 81–100% Excellent</span>
                 </div>
+                <UrgentSupportBanner
+                  rows={butterflyRanked}
+                  pinnedIds={pinnedIds}
+                  onTogglePin={onTogglePin}
+                  onHover={setHoveredRowId}
+                />
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   <ButterflyHalf
                     title={sortOrder === 'asc' ? `Ranks #1 – #${butterflyLeft.length} (Lowest <40% → Best)` : `Ranks #1 – #${butterflyLeft.length} (Highest <40% → Priority)`}

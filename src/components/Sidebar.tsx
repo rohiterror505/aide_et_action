@@ -365,33 +365,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                       </div>
                                     );
                                   })}
-
-                                  {/* India Map for this module */}
-                                  {(() => {
-                                    const isMapActive =
-                                      activeView === 'map' && mapMode === mod.id;
-                                    return (
-                                      <div className="relative pt-0.5">
-                                        {isMapActive && (
-                                          <span className="absolute -left-[16.5px] top-[11px] w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_0_3px_rgba(252,211,77,0.28)]" />
-                                        )}
-                                        <button
-                                          onClick={() => onSelectReportMap(mod.id)}
-                                          className={`w-full flex items-center gap-1.5 px-2 py-1 rounded-md text-[11.5px] transition-all text-left ${
-                                            isMapActive
-                                              ? 'text-amber-200 font-semibold bg-white/14'
-                                              : 'text-blue-100/80 hover:text-amber-200 hover:bg-white/8'
-                                          }`}
-                                        >
-                                          <MapPin className="w-3 h-3 shrink-0" />
-                                          <span className="truncate flex-1">India Map</span>
-                                          <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-white/15 text-blue-50">
-                                            160
-                                          </span>
-                                        </button>
-                                      </div>
-                                    );
-                                  })()}
                                 </div>
                               )}
                             </div>
@@ -537,7 +510,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 Dr. Rohit Kapoor
               </div>
               <div className="text-[10px] uppercase tracking-wider text-blue-200/85 truncate">
-                Chairman · 160 Schools
+                Aide et Action · MP (60 GPs)
               </div>
             </div>
           )}

@@ -3,6 +3,6 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
-  base: '/MANAGEMENT_ALIGN/',
+  base: '/aide_et_action/',
   plugins: [react(), tailwindcss()],
 })

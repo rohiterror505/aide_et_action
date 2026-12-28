@@ -24,6 +24,8 @@ import {
   Minus,
   ChevronLeft,
   ChevronRight,
+  AlertTriangle,
+  Info,
 } from 'lucide-react';
 import { School } from '../types/school';
 import { ZONE_COLORS } from '../data/benchmarks';
@@ -36,6 +38,68 @@ const BAND_COLORS = {
   adequate: '#f59e0b', // 41-60%
   good: '#3b82f6', // 61-80%
   excellent: '#10b981', // 81-100%
+};
+
+export const UrgentSupportBanner: React.FC<{
+  rows: ButterflyRow[];
+  pinnedIds: string[];
+  onTogglePin: (id: string) => void;
+  onHover?: (id: string | null) => void;
+}> = ({ rows, pinnedIds, onTogglePin, onHover }) => {
+  const urgentSchools = useMemo(() => {
+    const highRisk = [...rows]
+      .sort((a, b) => b.below40Pct - a.below40Pct)
+      .filter((r) => r.below40Pct >= 20);
+    return highRisk.length > 0
+      ? highRisk.slice(0, 6)
+      : [...rows].sort((a, b) => b.below40Pct - a.below40Pct).slice(0, 3);
+  }, [rows]);
+
+  return (
+    <div className="rounded-xl border border-rose-200/80 bg-rose-50/45 px-3 py-2 flex flex-col gap-1.5">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <span className="inline-flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-wide text-rose-700">
+          <AlertTriangle className="w-3.5 h-3.5" />
+          Urgent Support ({urgentSchools.length})
+        </span>
+        <span className="text-[10.5px] font-semibold text-slate-600">
+          <b className="text-rose-600">← Left of 0%</b>: &lt;40% · Urgent &nbsp;|&nbsp; <b className="text-emerald-600">Right →</b>: 41–100%
+        </span>
+      </div>
+
+      {urgentSchools.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {urgentSchools.map((r) => {
+            const isPinned = pinnedIds.includes(r.school.id);
+            return (
+              <button
+                key={r.school.id}
+                type="button"
+                onClick={() => onTogglePin(r.school.id)}
+                onMouseEnter={() => onHover?.(r.school.id)}
+                onMouseLeave={() => onHover?.(null)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border transition-all ${
+                  isPinned
+                    ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                    : 'bg-white text-rose-800 border-rose-200 hover:bg-rose-50'
+                }`}
+                title={`Click to pin ${r.school.name} for comparison`}
+              >
+                <span className="truncate max-w-[165px]">{r.school.name.split(',')[0]}</span>
+                <span
+                  className={`text-[9.5px] font-extrabold ${
+                    isPinned ? 'text-white/95' : 'text-rose-600'
+                  }`}
+                >
+                  {r.below40Pct}%
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 };
 
 export interface ButterflyRow {
@@ -179,6 +243,16 @@ export const FourBandButterflySection: React.FC<{
 
   const allSelected = activeSubjects.length === stage.subjects.length;
 
+  // Schools needing urgent support (highest <40% share extending left of the 0% origin)
+  const urgentSchools = useMemo(() => {
+    const highRisk = [...filtered]
+      .sort((a, b) => b.below40Pct - a.below40Pct)
+      .filter((r) => r.below40Pct >= 20);
+    return highRisk.length > 0
+      ? highRisk.slice(0, 6)
+      : [...filtered].sort((a, b) => b.below40Pct - a.below40Pct).slice(0, 3);
+  }, [filtered]);
+
   return (
     <div className="space-y-3.5">
       {/* Compact Subject Checkboxes */}
@@ -297,6 +371,14 @@ export const FourBandButterflySection: React.FC<{
             </div>
           </div>
         </div>
+
+        {/* Compact Urgent Support Strip */}
+        <UrgentSupportBanner
+          rows={filtered}
+          pinnedIds={pinnedIds}
+          onTogglePin={onTogglePin}
+          onHover={setHoveredRowId}
+        />
 
         {displayMode === 'butterfly' ? (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
