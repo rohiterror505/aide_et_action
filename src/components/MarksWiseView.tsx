@@ -310,7 +310,7 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
                 {scopeLabel} · {stage.label} ({stage.gradeRange})
               </div>
               <h2 className="text-[15px] font-extrabold text-slate-900">
-                4-Band Distribution
+                Subjects Overview ({stage.subjects.length} Subjects)
               </h2>
             </div>
             <ViewTabs<MarksSubTab>
