@@ -9,6 +9,7 @@ import {
   ResponsiveContainer,
   Cell,
   LabelList,
+  ReferenceLine,
 } from 'recharts';
 import {
   Brain,
@@ -36,6 +37,7 @@ import {
 import { ButterflyHalf, ButterflyRow, UrgentSupportBanner } from './MarksWisePanels';
 import { FourBandBar } from './FourBandBar';
 import { MpCompactMapCard } from './MpCompactMapCard';
+import { DistrictCurlyFooter } from './DistrictCurlyFooter';
 
 interface BloomsLevelsViewProps {
   allSchools: School[];
@@ -540,7 +542,7 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
               </div>
               <div className="h-[225px] min-h-[225px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={blockBloomCompare} margin={{ top: 18, right: 10, left: -20, bottom: 4 }}>
+                  <BarChart data={blockBloomCompare} margin={{ top: 18, right: 64, left: -20, bottom: 2 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                     <XAxis dataKey="name" tick={{ fontSize: 10.5, fontWeight: 700, fill: '#334155' }} />
                     <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 10, fill: '#64748b' }} />
@@ -566,11 +568,29 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
                           fillOpacity={!activeBlockId || activeBlockId === entry.blockId ? 0.95 : 0.35}
                         />
                       ))}
-                      <LabelList dataKey="score" position="top" formatter={(v: number) => `${v}%`} style={{ fontSize: 10.5, fontWeight: 800, fill: '#0f172a' }} />
+                      <LabelList dataKey="score" position="top" formatter={(v: number) => `${v}%`} style={{ fontSize: 10, fontWeight: 700, fill: '#334155' }} />
                     </Bar>
+                    <ReferenceLine
+                      y={round1(avg(blockBloomCompare.map((b) => b.score)))}
+                      stroke="#0f172a"
+                      strokeDasharray="5 5"
+                      strokeWidth={1.6}
+                      label={{
+                        value: `Avg ${round1(avg(blockBloomCompare.map((b) => b.score)))}%`,
+                        position: 'right',
+                        fill: '#0f172a',
+                        fontSize: 10,
+                        fontWeight: 700,
+                      }}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
+              <DistrictCurlyFooter
+                activeDistrictId={activeDistrictId}
+                onSelectDistrict={(dId) => handleSelectMpScope(dId, null)}
+                paddingClass="pl-[40px] pr-[64px]"
+              />
             </div>
           </div>
 

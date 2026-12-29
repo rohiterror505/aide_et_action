@@ -9,6 +9,7 @@ import {
   ResponsiveContainer,
   Cell,
   LabelList,
+  ReferenceLine,
 } from 'recharts';
 import {
   Award,
@@ -34,6 +35,7 @@ import {
 import { ButterflyHalf, ButterflyRow, UrgentSupportBanner } from './MarksWisePanels';
 import { FourBandBar } from './FourBandBar';
 import { MpCompactMapCard } from './MpCompactMapCard';
+import { DistrictCurlyFooter } from './DistrictCurlyFooter';
 
 interface CompetencyWiseViewProps {
   allSchools: School[];
@@ -503,11 +505,27 @@ export const CompetencyWiseView: React.FC<CompetencyWiseViewProps> = ({
               </div>
               <div className="h-[220px] min-h-[220px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={blockCompareData} margin={{ top: 18, right: 10, left: -20, bottom: 4 }}>
+                  <BarChart data={blockCompareData} margin={{ top: 18, right: 64, left: -20, bottom: 2 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                     <XAxis dataKey="name" tick={{ fontSize: 10.5, fontWeight: 700, fill: '#334155' }} />
                     <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 10, fill: '#64748b' }} />
-                    <Tooltip formatter={(val: number) => [`${val}%`, `${selectedCompDef?.code} Mastery`]} />
+                    <Tooltip
+                      cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }}
+                      formatter={(val: number) => [`${val}%`, `${selectedCompDef?.code} Mastery`]}
+                    />
+                    <ReferenceLine
+                      y={round1(avg(blockCompareData.map((b) => b.score)))}
+                      stroke="#0f172a"
+                      strokeDasharray="5 5"
+                      strokeWidth={1.6}
+                      label={{
+                        value: `Avg ${round1(avg(blockCompareData.map((b) => b.score)))}%`,
+                        position: 'right',
+                        fill: '#0f172a',
+                        fontSize: 10,
+                        fontWeight: 700,
+                      }}
+                    />
                     <Bar
                       dataKey="score"
                       radius={[6, 6, 0, 0]}
@@ -526,11 +544,16 @@ export const CompetencyWiseView: React.FC<CompetencyWiseViewProps> = ({
                           fillOpacity={!activeBlockId || activeBlockId === entry.blockId ? 0.95 : 0.35}
                         />
                       ))}
-                      <LabelList dataKey="score" position="top" formatter={(v: number) => `${v}%`} style={{ fontSize: 10.5, fontWeight: 800, fill: '#0f172a' }} />
+                      <LabelList dataKey="score" position="top" formatter={(v: number) => `${v}%`} style={{ fontSize: 10, fontWeight: 700, fill: '#334155' }} />
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
+              <DistrictCurlyFooter
+                activeDistrictId={activeDistrictId}
+                onSelectDistrict={(dId) => handleSelectMpScope(dId, null)}
+                paddingClass="pl-[40px] pr-[64px]"
+              />
             </div>
           </div>
 
