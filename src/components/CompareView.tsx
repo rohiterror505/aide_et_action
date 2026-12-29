@@ -53,7 +53,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
 }) => {
   const [compareMode, setCompareMode] = useState<CompareMode>('marks');
   const [activeTab, setActiveTab] = useState<CompareTab>('subjects');
-  const [stageId, setStageId] = useState<StageId>('secondary');
+  const [stageId, setStageId] = useState<StageId>('stage1');
   const [selectedGrade, setSelectedGrade] = useState<string | 'All'>('All');
   const [subjectId, setSubjectId] = useState<string>('science');
 

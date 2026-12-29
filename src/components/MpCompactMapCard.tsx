@@ -46,15 +46,33 @@ export const MpCompactMapCard: React.FC<MpCompactMapCardProps> = ({
 
   return (
     <div className="card-surface p-3 flex flex-col justify-between h-full border-sky-200/90 bg-gradient-to-br from-sky-50/75 via-white to-pink-50/50 overflow-hidden">
-      {/* Header + 3D View Switch */}
-      <div className="space-y-1.5 relative z-10">
+      {/* Minimalistic Header + 3-District Color Coding */}
+      <div className="space-y-2 relative z-10">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-600">
-              3D Interactive Map · {stageLabel}
-            </div>
-            <div className="text-[13px] font-extrabold text-slate-900 truncate">
+            <div className="text-[13.5px] font-extrabold text-slate-900 truncate">
               {scopeLabel}
+            </div>
+            {/* Clean 3-District Color Coding Legend */}
+            <div className="flex items-center gap-3 mt-1 flex-wrap">
+              {AEA_DISTRICTS.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => handleDistrictClick(d.id)}
+                  className={`inline-flex items-center gap-1.5 text-[11px] font-semibold transition-opacity ${
+                    selectedDistrictId && selectedDistrictId !== d.id
+                      ? 'opacity-40 hover:opacity-100'
+                      : 'text-slate-700'
+                  }`}
+                >
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shrink-0"
+                    style={{ backgroundColor: d.color }}
+                  />
+                  {d.name}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -97,51 +115,27 @@ export const MpCompactMapCard: React.FC<MpCompactMapCardProps> = ({
           </div>
         </div>
 
-        {/* District & Block Quick Pills */}
-        <div className="flex items-center gap-1 flex-wrap">
-          {viewMode === 'mp' && (
+        {/* Block Pills shown only when a district is selected */}
+        {activeDistrict && (
+          <div className="flex items-center gap-1 flex-wrap pt-0.5">
             <button
               type="button"
-              onClick={() => setViewMode('india')}
+              onClick={() => onSelectScope(null, null)}
               className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10.5px] font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
             >
-              <ArrowLeft className="w-2.5 h-2.5" /> India
+              <ArrowLeft className="w-2.5 h-2.5" /> All Districts
             </button>
-          )}
-          {AEA_DISTRICTS.map((d) => {
-            const isActive = selectedDistrictId === d.id;
-            return (
-              <button
-                key={d.id}
-                type="button"
-                onClick={() => handleDistrictClick(d.id)}
-                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border transition-all ${
-                  isActive
-                    ? 'text-white border-transparent shadow-xs scale-105'
-                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                }`}
-                style={isActive ? { backgroundColor: d.color } : undefined}
-              >
-                <span
-                  className="w-1.5 h-1.5 rounded-full"
-                  style={{ backgroundColor: isActive ? '#ffffff' : d.color }}
-                />
-                {d.name}
-              </button>
-            );
-          })}
-          {activeDistrict &&
-            activeDistrict.blocks.map((b) => {
+            {activeDistrict.blocks.map((b) => {
               const isBlockActive = selectedBlockId === b.id;
               return (
                 <button
                   key={b.id}
                   type="button"
                   onClick={() => handleBlockClick(activeDistrict.id, b.id)}
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold border transition-all ${
+                  className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border transition-all ${
                     isBlockActive
                       ? 'text-white border-transparent shadow-xs'
-                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                   }`}
                   style={isBlockActive ? { backgroundColor: activeDistrict.colorDark } : undefined}
                 >
@@ -149,7 +143,8 @@ export const MpCompactMapCard: React.FC<MpCompactMapCardProps> = ({
                 </button>
               );
             })}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* 3D Perspective Stage — Generous Hero Size */}
@@ -297,29 +292,8 @@ export const MpCompactMapCard: React.FC<MpCompactMapCardProps> = ({
             >
               <div className="rounded-2xl bg-white/95 backdrop-blur-md border-2 border-amber-300 shadow-[0_12px_28px_rgba(250,204,21,0.28)] px-3.5 py-2.5 flex flex-col gap-1">
                 <AideEtActionLogo className="h-9" />
-                <div className="flex items-center justify-between gap-2 pt-1 border-t border-amber-100 text-[10px] font-extrabold text-slate-700">
-                  <span className="inline-flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                    Madhya Pradesh
-                  </span>
-                  <span className="text-sky-600">3 Districts · 6 Blocks</span>
-                </div>
               </div>
             </div>
-
-            {/* Razor-Sharp Crisp HTML Overlay Callout Badge */}
-            <button
-              type="button"
-              onClick={() => setViewMode('mp')}
-              onMouseEnter={() => setIsMpHovered(true)}
-              onMouseLeave={() => setIsMpHovered(false)}
-              className={`absolute top-3 right-3 z-10 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/95 hover:bg-white border shadow-md text-[11px] font-extrabold text-slate-900 transition-all hover:scale-105 ${
-                isMpHovered ? 'border-amber-400 ring-2 ring-amber-200' : 'border-sky-200'
-              }`}
-            >
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
-              <span>Madhya Pradesh · 3 Districts · 6 Blocks</span>
-            </button>
           </div>
         ) : (
           /* ================= 3D POP-OUT MP DISTRICTS & 6 BLOCKS ================= */

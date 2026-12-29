@@ -37,6 +37,7 @@ import { FourBandBar } from './FourBandBar';
 import { ViewTabs } from './ViewTabs';
 import { MpCompactMapCard } from './MpCompactMapCard';
 import { ExamQuestionPanel } from './ExamQuestionPanel';
+import { ClubbedDistrictCharts } from './ClubbedDistrictCharts';
 
 type MarksSubTab = 'subjects' | 'butterfly' | 'growth' | 'exam';
 
@@ -66,7 +67,7 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
   onChangeMpScope,
 }) => {
   const [subTab, setSubTab] = useState<MarksSubTab>('subjects');
-  const stageId = controlledStageId ?? 'middle';
+  const stageId = controlledStageId ?? 'stage1';
   const [localDistrictId, setLocalDistrictId] = useState<AeaDistrictId | null>(null);
   const [localBlockId, setLocalBlockId] = useState<string | null>(null);
   const activeDistrictId = onChangeMpScope ? mpDistrictId : localDistrictId;
@@ -294,7 +295,7 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
             onChange={(e) => setSelectedGrade(e.target.value)}
             className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-[#114b9e]"
           >
-            <option value="All">All Classes ({stage.gradeRange})</option>
+            <option value="All">Holistic ({stage.gradeRange})</option>
             {stage.grades.map((g) => (
               <option key={g} value={g}>{g}</option>
             ))}
@@ -386,127 +387,18 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
       </div>
 
       {/* ================================================================
-          VIEW A: ALL COMMON SUBJECTS OVERVIEW (Gender / Location / Board)
+          VIEW A: CLUBBED 3-DISTRICT · 6-BLOCK CHARTS (Literacy · Numeracy · Gender · Category)
           ================================================================ */}
       {subTab === 'subjects' && !drillSubject && (
-        <div className="space-y-3.5">
-          {/* Subject-by-Subject Color Band Cards (synced to selected MP District/Block & Stage) */}
-          <div className="space-y-3.5">
-            {subjectCards.map(({ subj, stats, netAvg }) => {
-              const overallData =
-                !activeDistrictId
-                  ? [{ name: 'MP Avg (60 GPs)', score: stats.overallAvg, fill: subj.color }]
-                  : [
-                      { name: activeBlockId ? `${activeBlockId[0].toUpperCase()}${activeBlockId.slice(1)}` : `${activeDistrictId[0].toUpperCase()}${activeDistrictId.slice(1)}`, score: stats.overallAvg, fill: subj.color },
-                      { name: 'MP Avg (60 GPs)', score: netAvg, fill: '#94a3b8' },
-                    ];
-              const genderData = [
-                { name: 'Boys', score: stats.boysAvg },
-                { name: 'Girls', score: stats.girlsAvg },
-              ];
-              const categoryData = stats.byCategory;
-              const boardData = stats.byBoard.map((b) => ({ name: b.label, score: b.score }));
-
-              return (
-                <div key={subj.id} className="card-surface overflow-hidden">
-                  {/* Solid Colored Subject Header */}
-                  <div
-                    className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-white"
-                    style={{ backgroundColor: subj.color }}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-sm font-extrabold">{subj.label}</span>
-                      <span className="text-[11px] font-semibold bg-white/20 px-2 py-0.5 rounded-full">
-                        {selectedGrade === 'All' ? `${stage.shortLabel} (${stage.gradeRange})` : selectedGrade}
-                      </span>
-                      <span className="text-[11px] font-semibold bg-white/20 px-2 py-0.5 rounded-full">
-                        &lt;40% Risk: {stats.below40Pct}%
-                      </span>
-                    </div>
-
-                    <button
-                      onClick={() => setDrillSubjectId(subj.id)}
-                      className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-white text-slate-900 hover:bg-slate-100 text-[11px] font-bold shadow-xs transition-colors"
-                    >
-                      Drill Down Schools <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  {/* Clean 4-panel Grid: Overall · By Gender · By Category · By Board */}
-                  <div className="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-3.5">
-                    <div className="xl:col-span-4 border border-slate-100 rounded-xl p-3 bg-slate-50/40">
-                      <div className="text-xs font-bold text-slate-700 mb-1">Overall Performance</div>
-                      <div className="h-[135px] min-h-[135px] w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={overallData} layout="vertical" margin={{ top: 6, right: 42, left: 6, bottom: 2 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
-                            <XAxis type="number" domain={[0, 100]} unit="%" tick={{ fontSize: 10 }} />
-                            <YAxis type="category" dataKey="name" width={96} tick={{ fontSize: 11, fontWeight: 600, fill: '#334155' }} />
-                            <Tooltip formatter={(v: number, name: string) => [`${v}%`, name]} />
-                            <Bar dataKey="score" name="Avg %" radius={[0, 5, 5, 0]} barSize={24}>
-                              {overallData.map((d) => (
-                                <Cell key={d.name} fill={d.fill} />
-                              ))}
-                              <LabelList dataKey="score" position="right" formatter={(v: number) => `${v}%`} style={{ fontSize: 11, fontWeight: 800, fill: '#0f172a' }} />
-                            </Bar>
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    </div>
-
-                    <div className="xl:col-span-2 border border-slate-100 rounded-xl p-3 bg-slate-50/40">
-                      <div className="text-xs font-bold text-slate-700 mb-1">By Gender</div>
-                      <div className="h-[135px] min-h-[135px] w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={genderData} margin={{ top: 8, right: 6, left: -24, bottom: 2 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                            <XAxis dataKey="name" tick={{ fontSize: 10.5, fontWeight: 600 }} />
-                            <YAxis domain={[0, 100]} tick={{ fontSize: 9.5 }} />
-                            <Tooltip formatter={(v: number, name: string) => [`${v}%`, name]} />
-                            <Bar dataKey="score" name="Avg %" fill={subj.color} radius={[4, 4, 0, 0]} barSize={28} />
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    </div>
-
-                    <div className="xl:col-span-3 border border-slate-100 rounded-xl p-3 bg-slate-50/40">
-                      <div className="flex items-center justify-between mb-1">
-                        <div className="text-xs font-bold text-slate-700">By Category</div>
-                        <span className="text-[9.5px] font-semibold text-slate-400">OBC · SC · ST · Gen</span>
-                      </div>
-                      <div className="h-[135px] min-h-[135px] w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={categoryData} margin={{ top: 8, right: 6, left: -24, bottom: 2 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                            <XAxis dataKey="label" tick={{ fontSize: 10, fontWeight: 600 }} />
-                            <YAxis domain={[0, 100]} tick={{ fontSize: 9.5 }} />
-                            <Tooltip formatter={(v: number, name: string) => [`${v}%`, name]} />
-                            <Bar dataKey="score" name="Avg %" fill={subj.color} radius={[4, 4, 0, 0]} barSize={26} />
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    </div>
-
-                    <div className="xl:col-span-3 border border-slate-100 rounded-xl p-3 bg-slate-50/40">
-                      <div className="text-xs font-bold text-slate-700 mb-1">By Board</div>
-                      <div className="h-[135px] min-h-[135px] w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={boardData} layout="vertical" margin={{ top: 6, right: 20, left: -8, bottom: 2 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
-                            <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 9.5 }} />
-                            <YAxis type="category" dataKey="name" width={48} tick={{ fontSize: 10.5, fontWeight: 600 }} />
-                            <Tooltip formatter={(v: number, name: string) => [`${v}%`, name]} />
-                            <Bar dataKey="score" name="Avg %" fill={subj.color} radius={[0, 4, 4, 0]} barSize={16} />
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <ClubbedDistrictCharts
+          allSchools={allSchools}
+          stage={stage}
+          selectedGrade={selectedGrade}
+          activeDistrictId={activeDistrictId}
+          activeBlockId={activeBlockId}
+          onSelectMpScope={handleSelectMpScope}
+          onDrillSubject={setDrillSubjectId}
+        />
       )}
 
       {subTab === 'butterfly' && (

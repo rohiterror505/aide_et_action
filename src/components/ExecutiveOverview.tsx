@@ -65,7 +65,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
   stageId: controlledStageId,
   onChangeStage,
 }) => {
-  const [localStageId, setLocalStageId] = useState<StageId>('middle');
+  const [localStageId, setLocalStageId] = useState<StageId>('stage1');
   const [localDistrictId, setLocalDistrictId] = useState<AeaDistrictId | null>(null);
   const [localBlockId, setLocalBlockId] = useState<string | null>(null);
   const [selectedGrade, setSelectedGrade] = useState<string | 'All'>('All');
@@ -270,7 +270,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
             onChange={(e) => setSelectedGrade(e.target.value)}
             className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-[#114b9e]"
           >
-            <option value="All">All Classes ({stage.gradeRange})</option>
+            <option value="All">Holistic ({stage.gradeRange})</option>
             {stage.grades.map((g) => (
               <option key={g} value={g}>{g}</option>
             ))}

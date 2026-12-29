@@ -62,7 +62,7 @@ export const CompetencyWiseView: React.FC<CompetencyWiseViewProps> = ({
   mpBlockId = null,
   onChangeMpScope,
 }) => {
-  const stageId = controlledStageId ?? 'middle';
+  const stageId = controlledStageId ?? 'stage1';
   const [localDistrictId, setLocalDistrictId] = useState<AeaDistrictId | null>(null);
   const [localBlockId, setLocalBlockId] = useState<string | null>(null);
   const activeDistrictId = onChangeMpScope ? mpDistrictId : localDistrictId;
@@ -330,7 +330,7 @@ export const CompetencyWiseView: React.FC<CompetencyWiseViewProps> = ({
             onChange={(e) => setSelectedGrade(e.target.value)}
             className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-[#114b9e]"
           >
-            <option value="All">All Classes ({stage.gradeRange})</option>
+            <option value="All">Holistic ({stage.gradeRange})</option>
             {stage.grades.map((g) => (
               <option key={g} value={g}>{g}</option>
             ))}

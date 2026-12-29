@@ -127,7 +127,7 @@ export const IndiaMapExplorer: React.FC<IndiaMapExplorerProps> = ({
     if (onChangeMode) onChangeMode(m);
     else setLocalMode(m);
   };
-  const [localStageId, setLocalStageId] = useState<StageId>('secondary');
+  const [localStageId, setLocalStageId] = useState<StageId>('stage1');
   const stageId = controlledStageId ?? localStageId;
   const [selectedGrade, setSelectedGrade] = useState<string | 'All'>('All');
   const [subjectFilter, setSubjectFilter] = useState<string>('All');

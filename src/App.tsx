@@ -30,7 +30,7 @@ const VIEW_LABELS: Record<ActiveView, string> = {
 
 export function App() {
   const [activeView, setActiveView] = useState<ActiveView>('marks');
-  const [selectedStage, setSelectedStage] = useState<StageId>('middle');
+  const [selectedStage, setSelectedStage] = useState<StageId>('stage1');
   const [mpDistrictId, setMpDistrictId] = useState<AeaDistrictId | null>(null);
   const [mpBlockId, setMpBlockId] = useState<string | null>(null);
   const [mapMode, setMapMode] = useState<ReportMode>('marks');
