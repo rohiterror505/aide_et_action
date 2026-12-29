@@ -16,7 +16,7 @@ import { AEA_DISTRICTS, AeaDistrictId } from '../data/aeaTargets';
 import { School } from '../types/school';
 import { LearningStage, StageSubjectMeta } from '../data/stages';
 import { avg, round1 } from '../utils/analytics';
-import { getSchoolStageSubjectResult } from '../utils/stageAnalytics';
+import { getSchoolStageSubjectResult, getSubjectBreakdownStats } from '../utils/stageAnalytics';
 
 interface ClubbedDistrictChartsProps {
   allSchools: School[];
@@ -77,9 +77,10 @@ export const ClubbedDistrictCharts: React.FC<ClubbedDistrictChartsProps> = ({
     const points: BlockPoint[] = orderedBlocks.map((b) => {
       const bs = allSchools.filter((s) => s.city.toLowerCase().includes(b.match));
       const results = bs.map((s) => getSchoolStageSubjectResult(s, stage, subj, selectedGrade));
-      const score = results.length ? round1(avg(results.map((r) => r.avgScore))) : 0;
-      const boys = results.length ? round1(avg(results.map((r) => r.boysAvg))) : 0;
-      const girls = results.length ? round1(avg(results.map((r) => r.girlsAvg))) : 0;
+      const stats = getSubjectBreakdownStats(results);
+      const score = results.length ? stats.overallAvg : 0;
+      const boys = results.length ? stats.boysAvg : 0;
+      const girls = results.length ? stats.girlsAvg : 0;
       return {
         districtId: b.districtId,
         districtName: b.districtName,
@@ -97,7 +98,8 @@ export const ClubbedDistrictCharts: React.FC<ClubbedDistrictChartsProps> = ({
         schoolCount: bs.length,
       };
     });
-    const overallAvg = round1(avg(points.map((p) => p.score)));
+    const allResults = allSchools.map((s) => getSchoolStageSubjectResult(s, stage, subj, selectedGrade));
+    const overallAvg = getSubjectBreakdownStats(allResults).overallAvg;
     return { subj, points, overallAvg };
   };
 
@@ -177,7 +179,7 @@ export const ClubbedDistrictCharts: React.FC<ClubbedDistrictChartsProps> = ({
       <div className="p-3">
         <div className="h-[205px] w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data.points} margin={{ top: 18, right: 16, left: -18, bottom: 2 }}>
+            <BarChart data={data.points} margin={{ top: 18, right: 64, left: -18, bottom: 2 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
               <XAxis dataKey="label" tick={{ fontSize: 10.5, fontWeight: 700, fill: '#334155' }} />
               <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 9.5, fill: '#64748b' }} />
@@ -192,7 +194,7 @@ export const ClubbedDistrictCharts: React.FC<ClubbedDistrictChartsProps> = ({
                 strokeWidth={1.6}
                 label={{
                   value: `Avg ${data.overallAvg}%`,
-                  position: 'insideTopRight',
+                  position: 'right',
                   fill: '#0f172a',
                   fontSize: 10,
                   fontWeight: 700,

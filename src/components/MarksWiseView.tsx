@@ -122,6 +122,7 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
   );
 
   // Summary cards for ALL common subjects in the active Stage & MP District/Block
+  // Uses exact school-level data directly (NO double-counted scopeOffset!)
   const subjectCards = useMemo(() => {
     return stage.subjects.map((subj) => {
       const scopedResults = scopedSchools.map((s) =>
@@ -130,26 +131,14 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
       const netResults = allSchools.map((s) =>
         getSchoolStageSubjectResult(s, stage, subj, selectedGrade)
       );
-      const rawStats = getSubjectBreakdownStats(scopedResults);
-      const overallAvg = clampPct(rawStats.overallAvg + scopeOffset);
-      const stats = {
-        ...rawStats,
-        overallAvg,
-        boysAvg: clampPct(rawStats.boysAvg + scopeOffset),
-        girlsAvg: clampPct(rawStats.girlsAvg + scopeOffset),
-        below40Pct: clampPct(rawStats.below40Pct - scopeOffset * 0.65),
-        byCategory: rawStats.byCategory.map((c) => ({
-          ...c,
-          score: clampPct(c.score + scopeOffset),
-        })),
-      };
+      const stats = getSubjectBreakdownStats(scopedResults);
       const netAvg = round1(
         netResults.reduce((sum, r) => sum + r.avgScore * r.assessed, 0) /
           Math.max(1, netResults.reduce((sum, r) => sum + r.assessed, 0))
       );
       return { subj, stats, netAvg, results: scopedResults };
     });
-  }, [stage, scopedSchools, allSchools, selectedGrade, scopeOffset]);
+  }, [stage, scopedSchools, allSchools, selectedGrade]);
 
   // Active Drill-Down data: Class comparison + Ranked Problem Schools
   const drillData = useMemo(() => {
