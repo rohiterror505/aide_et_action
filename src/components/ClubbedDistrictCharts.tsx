@@ -290,7 +290,7 @@ export const ClubbedDistrictCharts: React.FC<ClubbedDistrictChartsProps> = ({
           </div>
           <div className="h-[210px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={combinedBlocks} margin={{ top: 14, right: 14, left: -18, bottom: 2 }}>
+              <BarChart data={combinedBlocks} margin={{ top: 14, right: 64, left: -18, bottom: 2 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis dataKey="blockName" tick={{ fontSize: 10, fontWeight: 700, fill: '#334155' }} />
                 <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 9.5, fill: '#64748b' }} />
@@ -302,14 +302,21 @@ export const ClubbedDistrictCharts: React.FC<ClubbedDistrictChartsProps> = ({
                   y={overallCombinedAvg}
                   stroke="#0f172a"
                   strokeDasharray="5 5"
-                  strokeWidth={1.4}
+                  strokeWidth={1.5}
+                  label={{
+                    value: `Avg ${overallCombinedAvg}%`,
+                    position: 'right',
+                    fill: '#0f172a',
+                    fontSize: 10,
+                    fontWeight: 700,
+                  }}
                 />
                 <Bar dataKey="boys" name="Boys" fill="#38bdf8" radius={[4, 4, 0, 0]} barSize={16} />
                 <Bar dataKey="girls" name="Girls" fill="#f472b6" radius={[4, 4, 0, 0]} barSize={16} />
               </BarChart>
             </ResponsiveContainer>
           </div>
-          {renderDistrictClubHeader('pl-[42px] pr-[14px]')}
+          {renderDistrictClubHeader('pl-[42px] pr-[64px]')}
         </div>
 
         {/* BY CATEGORY (3 Districts · 6 Blocks · 4 Categories each) */}
@@ -335,7 +342,7 @@ export const ClubbedDistrictCharts: React.FC<ClubbedDistrictChartsProps> = ({
           </div>
           <div className="h-[210px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={combinedBlocks} margin={{ top: 14, right: 14, left: -18, bottom: 2 }}>
+              <BarChart data={combinedBlocks} margin={{ top: 14, right: 64, left: -18, bottom: 2 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis dataKey="blockName" tick={{ fontSize: 10, fontWeight: 700, fill: '#334155' }} />
                 <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 9.5, fill: '#64748b' }} />
@@ -347,7 +354,14 @@ export const ClubbedDistrictCharts: React.FC<ClubbedDistrictChartsProps> = ({
                   y={overallCombinedAvg}
                   stroke="#0f172a"
                   strokeDasharray="5 5"
-                  strokeWidth={1.4}
+                  strokeWidth={1.5}
+                  label={{
+                    value: `Avg ${overallCombinedAvg}%`,
+                    position: 'right',
+                    fill: '#0f172a',
+                    fontSize: 10,
+                    fontWeight: 700,
+                  }}
                 />
                 <Bar dataKey="obc" name="OBC" fill="#38bdf8" radius={[3, 3, 0, 0]} barSize={10} />
                 <Bar dataKey="sc" name="SC" fill="#f472b6" radius={[3, 3, 0, 0]} barSize={10} />
@@ -356,7 +370,7 @@ export const ClubbedDistrictCharts: React.FC<ClubbedDistrictChartsProps> = ({
               </BarChart>
             </ResponsiveContainer>
           </div>
-          {renderDistrictClubHeader('pl-[42px] pr-[14px]')}
+          {renderDistrictClubHeader('pl-[42px] pr-[64px]')}
         </div>
       </div>
     </div>

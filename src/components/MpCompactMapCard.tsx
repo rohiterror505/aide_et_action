@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import IndiaMapData from '@svg-maps/india';
 import { ArrowLeft, Globe2, Map, RotateCcw } from 'lucide-react';
 import {
@@ -30,6 +30,18 @@ export const MpCompactMapCard: React.FC<MpCompactMapCardProps> = ({
   const [hoveredDistrict, setHoveredDistrict] = useState<AeaDistrict | null>(null);
   const [hoveredStateName, setHoveredStateName] = useState<string | null>(null);
   const [isMpHovered, setIsMpHovered] = useState(false);
+  const mpPathRef = useRef<SVGPathElement | null>(null);
+  const [mpCenter, setMpCenter] = useState({ x: 245, y: 318 });
+
+  useEffect(() => {
+    if (viewMode === 'india' && mpPathRef.current) {
+      const box = mpPathRef.current.getBBox();
+      setMpCenter({
+        x: Math.round(box.x + box.width * 0.48),
+        y: Math.round(box.y + box.height * 0.66),
+      });
+    }
+  }, [viewMode]);
 
   const activeDistrict = selectedDistrictId ? getDistrictById(selectedDistrictId) : null;
   const scopeLabel = getAeaScopeLabel(selectedDistrictId, selectedBlockId);
@@ -262,6 +274,7 @@ export const MpCompactMapCard: React.FC<MpCompactMapCardProps> = ({
                     />
                     {/* Glossy top face with golden-yellow glow outline on hover */}
                     <path
+                      ref={mpPathRef}
                       d={mp.path}
                       fill="url(#mp3dTop)"
                       stroke={isMpHovered ? '#facc15' : '#ffffff'}
@@ -269,18 +282,20 @@ export const MpCompactMapCard: React.FC<MpCompactMapCardProps> = ({
                       filter={isMpHovered ? 'url(#mpYellowGlow)' : 'url(#mpLiftShadow)'}
                       className="transition-all duration-250"
                     />
-                    {/* Crisp MP label on the state */}
+                    {/* Crisp Madhya Pradesh label mathematically dead-center inside MP */}
                     <text
-                      x="212"
-                      y="308"
+                      x={mpCenter.x}
+                      y={mpCenter.y - 4}
                       textAnchor="middle"
-                      fontSize="24"
+                      fontSize="16"
                       fontWeight="800"
+                      letterSpacing="0.3"
                       fill="#ffffff"
                       className="pointer-events-none select-none"
-                      style={{ textShadow: '0 2px 6px rgba(15,23,42,0.45)' }}
+                      style={{ textShadow: '0 1px 4px rgba(15,23,42,0.5)' }}
                     >
-                      MP
+                      <tspan x={mpCenter.x} dy="0">Madhya</tspan>
+                      <tspan x={mpCenter.x} dy="18">Pradesh</tspan>
                     </text>
                   </g>
                 ))}
@@ -311,16 +326,16 @@ export const MpCompactMapCard: React.FC<MpCompactMapCardProps> = ({
               ))}
             </svg>
 
-            {/* Aide et Action Logo Reveal Card on Hover over Madhya Pradesh */}
+            {/* Aide et Action Logo Reveal Card positioned in empty bottom-left ocean space (ZERO overlap!) */}
             <div
-              className={`pointer-events-none absolute top-3 left-3 z-20 transition-all duration-300 ease-out origin-top-left ${
+              className={`pointer-events-none absolute bottom-3 left-3 z-20 transition-all duration-300 ease-out origin-bottom-left ${
                 isMpHovered
                   ? 'opacity-100 scale-100 translate-y-0'
-                  : 'opacity-0 scale-90 -translate-y-2'
+                  : 'opacity-0 scale-90 translate-y-2'
               }`}
             >
-              <div className="aea-logo-halo rounded-2xl bg-white/95 backdrop-blur-md border-2 border-amber-300 px-3.5 py-2.5 flex flex-col gap-1">
-                <AideEtActionLogo className="h-9" />
+              <div className="aea-logo-halo rounded-2xl bg-white/95 backdrop-blur-md border-2 border-amber-300 px-3.5 py-2 flex flex-col gap-0.5">
+                <AideEtActionLogo className="h-11" />
               </div>
             </div>
 

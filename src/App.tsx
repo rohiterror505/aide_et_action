@@ -190,7 +190,7 @@ export function App() {
         }`}
       >
         {/* Desktop Top Utility Bar */}
-        <header className="hidden lg:flex sticky top-0 z-30 h-[66px] bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-6 items-center justify-between shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <header className="hidden lg:flex sticky top-0 z-30 h-[76px] bg-white/85 backdrop-blur-md border-b border-slate-200/80 px-6 items-center justify-between shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex items-center gap-2 text-xs min-w-0">
               <span className="font-semibold text-slate-400 whitespace-nowrap">
@@ -226,8 +226,8 @@ export function App() {
               <Info className="w-3.5 h-3.5" />
               <span>Descriptors</span>
             </button>
-            <div className="bg-white rounded-xl border border-sky-100 px-3 py-1.5 shadow-xs shrink-0">
-              <AideEtActionLogo className="h-[42px]" />
+            <div className="bg-white rounded-xl border border-sky-100 px-3.5 py-1.5 shadow-xs shrink-0">
+              <AideEtActionLogo className="h-[54px]" />
             </div>
           </div>
         </header>
