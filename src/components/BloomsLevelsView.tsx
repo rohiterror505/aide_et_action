@@ -145,7 +145,7 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
     }
     return [
       { name: 'MP Avg (60 GPs)', score: netScore, fill: '#94a3b8' },
-      { name: scopeLabel.split(' · ').slice(-1)[0].replace(' District', ''), score: clampPct(scopeScore + scopeOffset), fill: activeLevelDef.color },
+      { name: scopeLabel.split(' · ').slice(-1)[0].replace(' District', ''), score: clampPct(scopeScore), fill: activeLevelDef.color },
     ];
   }, [scopedSchools, allSchools, stage, activeSubject, selectedLevel, activeLevelDef.color, selectedGrade, activeDistrictId, scopeOffset, scopeLabel]);
 
@@ -377,7 +377,7 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
                       scopedSchools.map((s) =>
                         getSchoolBloomScore(s, stage, activeSubject, b.key, selectedGrade)
                       )
-                    ) + scopeOffset
+                    )
                   ),
                   color: ['#38bdf8', '#60a5fa', '#facc15', '#2dd4bf', '#f472b6', '#e879f9'][idx % 6],
                 }))}

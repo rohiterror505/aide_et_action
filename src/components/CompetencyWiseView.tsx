@@ -159,7 +159,7 @@ export const CompetencyWiseView: React.FC<CompetencyWiseViewProps> = ({
     }
     return [
       { name: 'MP Avg (60 GPs)', score: netScore, fill: '#94a3b8' },
-      { name: scopeLabel.split(' · ').slice(-1)[0].replace(' District', ''), score: clampPct(scopeScore + scopeOffset), fill: activeSubject.color },
+      { name: scopeLabel.split(' · ').slice(-1)[0].replace(' District', ''), score: clampPct(scopeScore), fill: activeSubject.color },
     ];
   }, [scopedSchools, allSchools, stage, activeSubject, selectedCode, selectedGrade, activeDistrictId, scopeOffset, scopeLabel]);
 
@@ -367,7 +367,7 @@ export const CompetencyWiseView: React.FC<CompetencyWiseViewProps> = ({
                       scopedSchools.map((s) =>
                         getSchoolCompetencyScore(s, stage, activeSubject, comp.code, selectedGrade)
                       )
-                    ) + scopeOffset
+                    )
                   ),
                 }))}
                 layout="vertical"

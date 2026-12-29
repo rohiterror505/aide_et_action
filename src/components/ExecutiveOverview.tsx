@@ -32,8 +32,8 @@ import { avg, round1 } from '../utils/analytics';
 import {
   BLOOM_LEVEL_DEFS,
   getSchoolBloomScore,
-  getSchoolCompetencyScore,
   getSchoolStageSubjectResult,
+  getSubjectBreakdownStats,
 } from '../utils/stageAnalytics';
 import { MpCompactMapCard } from './MpCompactMapCard';
 
@@ -93,27 +93,7 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
   const scopeOffset = getAeaScopeOffset(activeDistrictId, activeBlockId);
   const activeScopeLabel = getAeaScopeLabel(activeDistrictId, activeBlockId);
 
-  // Subject averages for current stage + selected MP District/Block/Class
-  const subjectBars = useMemo(
-    () =>
-      stage.subjects.map((subj) => {
-        const base = avg(
-          schools.map((s) => getSchoolStageSubjectResult(s, stage, subj, selectedGrade).avgScore)
-        );
-        const risk = avg(
-          schools.map((s) => getSchoolStageSubjectResult(s, stage, subj, selectedGrade).below40Pct)
-        );
-        return {
-          name: subj.label,
-          score: clampPct(base + scopeOffset),
-          risk: clampPct(risk - scopeOffset * 0.65),
-          color: subj.color,
-        };
-      }),
-    [schools, stage, scopeOffset, selectedGrade]
-  );
-
-  // Live schools filtered to the active District / Block
+  // Live schools filtered to the active District / Block (SINGLE SOURCE OF TRUTH)
   const activeSchools = useMemo(() => {
     let list = schools;
     if (activeDistrictId) {
@@ -127,7 +107,25 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
     return list.length ? list : schools;
   }, [schools, activeDistrictId, activeBlockId]);
 
-  // Live Management KPIs (dynamically updated by District, Block, Stage & Class filters)
+  // Subject averages using EXACT same student-weighted formula as Marks-Wise & Clubbed Charts
+  const subjectBars = useMemo(
+    () =>
+      stage.subjects.map((subj) => {
+        const results = activeSchools.map((s) =>
+          getSchoolStageSubjectResult(s, stage, subj, selectedGrade)
+        );
+        const stats = getSubjectBreakdownStats(results);
+        return {
+          name: subj.label,
+          score: stats.overallAvg,
+          risk: stats.below40Pct,
+          color: subj.color,
+        };
+      }),
+    [activeSchools, stage, selectedGrade]
+  );
+
+  // Live Management KPIs (derived strictly from activeSchools — ZERO fake offset!)
   const liveKpis = useMemo(() => {
     const overallAvg = round1(avg(subjectBars.map((s) => s.score)));
     const avgRisk = round1(avg(subjectBars.map((s) => s.risk)));
@@ -140,14 +138,14 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
         BLOOM_LEVEL_DEFS.filter((b) => b.tier === 'LOTS').map((b) =>
           avg(activeSchools.map((s) => getSchoolBloomScore(s, stage, baseSubj, b.key, selectedGrade)))
         )
-      ) + scopeOffset
+      )
     );
     const hotsAvg = clampPct(
       avg(
         BLOOM_LEVEL_DEFS.filter((b) => b.tier === 'HOTS').map((b) =>
           avg(activeSchools.map((s) => getSchoolBloomScore(s, stage, baseSubj, b.key, selectedGrade)))
         )
-      ) + scopeOffset
+      )
     );
 
     const urgentCount = activeSchools.filter(
@@ -155,46 +153,39 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
     ).length;
 
     return { overallAvg, avgRisk, weakestSubj, lotsAvg, hotsAvg, urgentCount };
-  }, [subjectBars, activeSchools, stage, selectedGrade, scopeOffset]);
+  }, [subjectBars, activeSchools, stage, selectedGrade]);
 
-  // District + Block summary rows for quick management comparison
+  // District comparison rows computed directly from EACH district's real schools!
   const districtRows = useMemo(() => {
     const baseSubj = stage.subjects[0];
-    const baseMarks = avg(
-      stage.subjects.map((subj) =>
-        avg(schools.map((s) => getSchoolStageSubjectResult(s, stage, subj, selectedGrade).avgScore))
-      )
-    );
-    const baseRisk = avg(
-      stage.subjects.map((subj) =>
-        avg(schools.map((s) => getSchoolStageSubjectResult(s, stage, subj, selectedGrade).below40Pct))
-      )
-    );
-    const baseComp = avg(
-      baseSubj.competencies.map((c) =>
-        avg(schools.map((s) => getSchoolCompetencyScore(s, stage, baseSubj, c.code, selectedGrade)))
-      )
-    );
-    const lotsBase = avg(
-      BLOOM_LEVEL_DEFS.filter((b) => b.tier === 'LOTS').map((b) =>
-        avg(schools.map((s) => getSchoolBloomScore(s, stage, baseSubj, b.key, selectedGrade)))
-      )
-    );
-    const hotsBase = avg(
-      BLOOM_LEVEL_DEFS.filter((b) => b.tier === 'HOTS').map((b) =>
-        avg(schools.map((s) => getSchoolBloomScore(s, stage, baseSubj, b.key, selectedGrade)))
-      )
-    );
-
     return AEA_DISTRICTS.map((d) => {
-      const dOff = getAeaScopeOffset(d.id, null);
+      const ds = schools.filter((s) => s.city.toLowerCase().includes(d.id.toLowerCase()));
+      const pool = ds.length ? ds : schools;
+      const subjStats = stage.subjects.map((subj) =>
+        getSubjectBreakdownStats(pool.map((s) => getSchoolStageSubjectResult(s, stage, subj, selectedGrade)))
+      );
+      const marksAvg = round1(avg(subjStats.map((st) => st.overallAvg)));
+      const riskPct = round1(avg(subjStats.map((st) => st.below40Pct)));
+      const lotsAvg = round1(
+        avg(
+          BLOOM_LEVEL_DEFS.filter((b) => b.tier === 'LOTS').map((b) =>
+            avg(pool.map((s) => getSchoolBloomScore(s, stage, baseSubj, b.key, selectedGrade)))
+          )
+        )
+      );
+      const hotsAvg = round1(
+        avg(
+          BLOOM_LEVEL_DEFS.filter((b) => b.tier === 'HOTS').map((b) =>
+            avg(pool.map((s) => getSchoolBloomScore(s, stage, baseSubj, b.key, selectedGrade)))
+          )
+        )
+      );
       return {
         district: d,
-        marksAvg: clampPct(baseMarks + dOff),
-        riskPct: clampPct(baseRisk - dOff * 0.65),
-        compAvg: clampPct(baseComp + dOff),
-        lotsAvg: clampPct(lotsBase + dOff),
-        hotsAvg: clampPct(hotsBase + dOff),
+        marksAvg,
+        riskPct,
+        lotsAvg,
+        hotsAvg,
       };
     });
   }, [schools, stage, selectedGrade]);
