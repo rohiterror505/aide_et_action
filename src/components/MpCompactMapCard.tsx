@@ -198,45 +198,43 @@ export const MpCompactMapCard: React.FC<MpCompactMapCardProps> = ({
                 ))}
               </g>
 
-              {/* Vibrant multi-color palette for every other state */}
+              {/* Subtle muted-pastel colors for other states so Madhya Pradesh stands out */}
               {IndiaMapData.locations
                 .filter((l) => l.id !== 'mp')
                 .map((loc, idx) => {
                   const statePalette = [
-                    '#6ee7b7', // vibrant mint
-                    '#f9a8d4', // vibrant pink
-                    '#a5b4fc', // lively periwinkle
-                    '#fde047', // sunny yellow
-                    '#5eead4', // bright turquoise
-                    '#d8b4fe', // lively lavender
-                    '#fdba74', // warm peach
-                    '#67e8f9', // crisp cyan
-                    '#7dd3fc', // sky blue
+                    '#eef2f6', // soft cool slate
+                    '#e7eef5', // pale mist blue
+                    '#edf0f5', // whisper gray-blue
+                    '#e5ecf3', // subtle frost blue
+                    '#f1f5f9', // porcelain
+                    '#e8eef2', // muted cloud
                   ];
                   return (
                     <path
                       key={loc.id}
                       d={loc.path}
                       fill={statePalette[idx % statePalette.length]}
-                      stroke="#ffffff"
-                      strokeWidth="1.1"
-                      className="transition-colors duration-200 hover:brightness-105 cursor-pointer"
+                      stroke="#cbd5e1"
+                      strokeWidth="0.9"
+                      className="aea-state-in transition-all duration-250 hover:fill-[#dbeafe] cursor-pointer"
                       onClick={() => setViewMode('mp')}
                     />
                   );
                 })}
 
-              {/* SLIGHTLY POPPED-OUT 3D MADHYA PRADESH LAYER (Golden yellow outline on hover) */}
+              {/* SLIGHTLY POPPED-OUT 3D MADHYA PRADESH LAYER (Levitates + Golden yellow outline on hover) */}
               {IndiaMapData.locations
                 .filter((l) => l.id === 'mp')
                 .map((mp) => (
                   <g
                     key={mp.id}
-                    className="cursor-pointer transition-transform duration-300"
+                    className={`cursor-pointer ${
+                      isMpHovered ? 'aea-mp-levitate-hover' : 'aea-mp-levitate'
+                    }`}
                     onClick={() => setViewMode('mp')}
                     onMouseEnter={() => setIsMpHovered(true)}
                     onMouseLeave={() => setIsMpHovered(false)}
-                    transform={isMpHovered ? 'translate(0, -10)' : 'translate(0, -6)'}
                   >
                     {/* Crisp 3D side extrusion wall */}
                     <path
@@ -263,8 +261,8 @@ export const MpCompactMapCard: React.FC<MpCompactMapCardProps> = ({
                   </g>
                 ))}
 
-              {/* All 3 Target District Markers floating above MP */}
-              {AEA_DISTRICTS.map((d) => (
+              {/* All 3 Target District Markers with double pulsing beacon rings */}
+              {AEA_DISTRICTS.map((d, i) => (
                 <g
                   key={d.id}
                   transform={`translate(${d.indiaX}, ${isMpHovered ? d.indiaY - 12 : d.indiaY - 8})`}
@@ -276,8 +274,15 @@ export const MpCompactMapCard: React.FC<MpCompactMapCardProps> = ({
                     handleDistrictClick(d.id);
                   }}
                 >
-                  <circle r="10" fill={d.color} fillOpacity="0.32" className="aea-pulse-ring" />
-                  <circle r="5.5" fill={d.color} stroke="#ffffff" strokeWidth="2" />
+                  <circle r="13" fill={d.color} fillOpacity="0.34" className="aea-pulse-ring" />
+                  <circle
+                    r="13"
+                    fill={d.color}
+                    fillOpacity="0.24"
+                    className="aea-pulse-ring-delay"
+                    style={{ animationDelay: `${i * 0.35 + 0.5}s` }}
+                  />
+                  <circle r="5.8" fill={d.color} stroke="#ffffff" strokeWidth="2" />
                 </g>
               ))}
             </svg>
@@ -290,7 +295,7 @@ export const MpCompactMapCard: React.FC<MpCompactMapCardProps> = ({
                   : 'opacity-0 scale-90 -translate-y-2'
               }`}
             >
-              <div className="rounded-2xl bg-white/95 backdrop-blur-md border-2 border-amber-300 shadow-[0_12px_28px_rgba(250,204,21,0.28)] px-3.5 py-2.5 flex flex-col gap-1">
+              <div className="aea-logo-halo rounded-2xl bg-white/95 backdrop-blur-md border-2 border-amber-300 px-3.5 py-2.5 flex flex-col gap-1">
                 <AideEtActionLogo className="h-9" />
               </div>
             </div>
