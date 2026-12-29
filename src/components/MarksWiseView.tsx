@@ -349,28 +349,61 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
             ))}
           </div>
 
-          <div className="h-[225px] w-full rounded-xl bg-slate-50/60 border border-slate-100 p-2.5">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={subjectCards.map(({ subj, stats }) => ({
-                  name: subj.label,
-                  avg: stats.overallAvg,
-                  color: subj.color,
-                }))}
-                margin={{ top: 6, right: 10, left: -24, bottom: 0 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 10, fontWeight: 600 }} />
-                <YAxis domain={[0, 100]} tick={{ fontSize: 9.5 }} />
-                <Tooltip formatter={(v: number) => [`${v}%`, `${scopeLabel}`]} />
-                <Bar dataKey="avg" radius={[5, 5, 0, 0]} barSize={32}>
-                  {subjectCards.map(({ subj }) => (
-                    <Cell key={subj.id} fill={subj.color} />
-                  ))}
-                  <LabelList dataKey="avg" position="top" formatter={(v: number) => `${v}%`} style={{ fontSize: 10, fontWeight: 800, fill: '#334155' }} />
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+          {/* 4-Band Proficiency Distribution (replaces redundant 2-bar duplicate!) */}
+          <div className="rounded-xl bg-slate-50/60 border border-slate-100 p-2.5 flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap px-1">
+              <span className="text-[10.5px] font-extrabold uppercase tracking-wide text-slate-600">
+                4-Band Distribution (%)
+              </span>
+              <div className="flex items-center gap-2.5 text-[10px] font-bold">
+                <span className="inline-flex items-center gap-1 text-sky-600">
+                  <span className="w-2 h-2 rounded-[2px] bg-[#0ea5e9]" /> Literacy
+                </span>
+                <span className="inline-flex items-center gap-1 text-pink-600">
+                  <span className="w-2 h-2 rounded-[2px] bg-[#ec4899]" /> Numeracy
+                </span>
+              </div>
+            </div>
+            <div className="h-[205px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={(() => {
+                    const bandsFor = (results: ReturnType<typeof getSchoolStageSubjectResult>[]) => {
+                      const safe = Math.max(1, results.reduce((sum, r) => sum + r.assessed, 0));
+                      return {
+                        b40: round1(results.reduce((s, r) => s + r.below40Pct * r.assessed, 0) / safe),
+                        b60: round1(results.reduce((s, r) => s + r.band41_60Pct * r.assessed, 0) / safe),
+                        b80: round1(results.reduce((s, r) => s + r.band61_80Pct * r.assessed, 0) / safe),
+                        b100: round1(results.reduce((s, r) => s + r.band81_100Pct * r.assessed, 0) / safe),
+                      };
+                    };
+                    const lit = subjectCards[0] ? bandsFor(subjectCards[0].results) : { b40: 0, b60: 0, b80: 0, b100: 0 };
+                    const num = subjectCards[1] ? bandsFor(subjectCards[1].results) : lit;
+                    return [
+                      { band: '0–40%', Literacy: lit.b40, Numeracy: num.b40 },
+                      { band: '41–60%', Literacy: lit.b60, Numeracy: num.b60 },
+                      { band: '61–80%', Literacy: lit.b80, Numeracy: num.b80 },
+                      { band: '81–100%', Literacy: lit.b100, Numeracy: num.b100 },
+                    ];
+                  })()}
+                  margin={{ top: 14, right: 10, left: -24, bottom: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                  <XAxis dataKey="band" tick={{ fontSize: 10.5, fontWeight: 700, fill: '#334155' }} />
+                  <YAxis domain={[0, 60]} unit="%" tick={{ fontSize: 9.5 }} />
+                  <Tooltip
+                    cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }}
+                    formatter={(v: number, name: string) => [`${v}%`, name]}
+                  />
+                  <Bar dataKey="Literacy" fill="#0ea5e9" radius={[4, 4, 0, 0]} barSize={26}>
+                    <LabelList dataKey="Literacy" position="top" formatter={(v: number) => `${v}%`} style={{ fontSize: 9.5, fontWeight: 700, fill: '#0369a1' }} />
+                  </Bar>
+                  <Bar dataKey="Numeracy" fill="#ec4899" radius={[4, 4, 0, 0]} barSize={26}>
+                    <LabelList dataKey="Numeracy" position="top" formatter={(v: number) => `${v}%`} style={{ fontSize: 9.5, fontWeight: 700, fill: '#be185d' }} />
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
         </div>
       </div>
