@@ -28,6 +28,7 @@ export const MpCompactMapCard: React.FC<MpCompactMapCardProps> = ({
     selectedDistrictId ? 'mp' : 'india'
   );
   const [hoveredDistrict, setHoveredDistrict] = useState<AeaDistrict | null>(null);
+  const [hoveredStateName, setHoveredStateName] = useState<string | null>(null);
   const [isMpHovered, setIsMpHovered] = useState(false);
 
   const activeDistrict = selectedDistrictId ? getDistrictById(selectedDistrictId) : null;
@@ -198,32 +199,36 @@ export const MpCompactMapCard: React.FC<MpCompactMapCardProps> = ({
                 ))}
               </g>
 
-              {/* Subtle muted-pastel colors for other states so Madhya Pradesh stands out */}
+              {/* Subtle distinct pastel tints for every other state */}
               {IndiaMapData.locations
                 .filter((l) => l.id !== 'mp')
                 .map((loc, idx) => {
                   const statePalette = [
-                    '#eef2f6', // soft cool slate
-                    '#e7eef5', // pale mist blue
-                    '#edf0f5', // whisper gray-blue
-                    '#e5ecf3', // subtle frost blue
-                    '#f1f5f9', // porcelain
-                    '#e8eef2', // muted cloud
+                    '#e3efe8', // soft sage
+                    '#ebe7f6', // pale lavender
+                    '#e1effa', // ice blue
+                    '#f7ebe1', // whisper peach
+                    '#f5e6ec', // soft blush
+                    '#f6f1dc', // pale butter
+                    '#e0f2f1', // aqua mist
+                    '#e5e9f7', // periwinkle mist
                   ];
                   return (
                     <path
                       key={loc.id}
                       d={loc.path}
                       fill={statePalette[idx % statePalette.length]}
-                      stroke="#cbd5e1"
-                      strokeWidth="0.9"
-                      className="aea-state-in transition-all duration-250 hover:fill-[#dbeafe] cursor-pointer"
+                      stroke="#ffffff"
+                      strokeWidth="1.05"
+                      className="aea-state-in transition-all duration-200 hover:brightness-95 cursor-pointer"
+                      onMouseEnter={() => setHoveredStateName(loc.name)}
+                      onMouseLeave={() => setHoveredStateName(null)}
                       onClick={() => setViewMode('mp')}
                     />
                   );
                 })}
 
-              {/* SLIGHTLY POPPED-OUT 3D MADHYA PRADESH LAYER (Levitates + Golden yellow outline on hover) */}
+              {/* SLIGHTLY POPPED-OUT 3D MADHYA PRADESH LAYER (Levitates + MP label + Golden yellow outline on hover) */}
               {IndiaMapData.locations
                 .filter((l) => l.id === 'mp')
                 .map((mp) => (
@@ -233,8 +238,14 @@ export const MpCompactMapCard: React.FC<MpCompactMapCardProps> = ({
                       isMpHovered ? 'aea-mp-levitate-hover' : 'aea-mp-levitate'
                     }`}
                     onClick={() => setViewMode('mp')}
-                    onMouseEnter={() => setIsMpHovered(true)}
-                    onMouseLeave={() => setIsMpHovered(false)}
+                    onMouseEnter={() => {
+                      setIsMpHovered(true);
+                      setHoveredStateName('Madhya Pradesh · 3 Districts · 6 Blocks');
+                    }}
+                    onMouseLeave={() => {
+                      setIsMpHovered(false);
+                      setHoveredStateName(null);
+                    }}
                   >
                     {/* Crisp 3D side extrusion wall */}
                     <path
@@ -258,6 +269,19 @@ export const MpCompactMapCard: React.FC<MpCompactMapCardProps> = ({
                       filter={isMpHovered ? 'url(#mpYellowGlow)' : 'url(#mpLiftShadow)'}
                       className="transition-all duration-250"
                     />
+                    {/* Crisp MP label on the state */}
+                    <text
+                      x="212"
+                      y="308"
+                      textAnchor="middle"
+                      fontSize="24"
+                      fontWeight="800"
+                      fill="#ffffff"
+                      className="pointer-events-none select-none"
+                      style={{ textShadow: '0 2px 6px rgba(15,23,42,0.45)' }}
+                    >
+                      MP
+                    </text>
                   </g>
                 ))}
 
@@ -299,6 +323,13 @@ export const MpCompactMapCard: React.FC<MpCompactMapCardProps> = ({
                 <AideEtActionLogo className="h-9" />
               </div>
             </div>
+
+            {/* Interactive State Name Pill on Hover */}
+            {hoveredStateName && (
+              <div className="pointer-events-none absolute bottom-2 right-2 z-20 bg-slate-900/90 text-white rounded-full px-3 py-1 text-[10.5px] font-bold shadow-md animate-fade-in">
+                {hoveredStateName}
+              </div>
+            )}
           </div>
         ) : (
           /* ================= 3D POP-OUT MP DISTRICTS & 6 BLOCKS ================= */
