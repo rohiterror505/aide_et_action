@@ -247,23 +247,12 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
           <select
             value={stageId}
             onChange={(e) => setStageId(e.target.value as StageId)}
-            className="px-2.5 py-1.5 rounded-lg border border-sky-300 bg-sky-50 text-xs font-bold text-[#114b9e] focus:outline-none focus:border-[#114b9e]"
+            className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-[#114b9e]"
           >
             {LEARNING_STAGES.map((st) => (
               <option key={st.id} value={st.id}>
                 {st.shortLabel} ({st.gradeRange})
               </option>
-            ))}
-          </select>
-
-          <select
-            value={selectedGrade}
-            onChange={(e) => setSelectedGrade(e.target.value)}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-[#114b9e]"
-          >
-            <option value="All">Holistic ({stage.gradeRange})</option>
-            {stage.grades.map((g) => (
-              <option key={g} value={g}>{g}</option>
             ))}
           </select>
         </div>
@@ -420,7 +409,12 @@ export const ExecutiveOverview: React.FC<ExecutiveOverviewProps> = ({
                 return (
                   <tr
                     key={row.district.id}
-                    onClick={() => handleSelectMpScope(row.district.id, null)}
+                    onClick={() =>
+                      handleSelectMpScope(
+                        activeDistrictId === row.district.id && !activeBlockId ? null : row.district.id,
+                        null
+                      )
+                    }
                     className={`cursor-pointer transition-colors ${
                       isActive ? 'bg-sky-50/70' : 'hover:bg-slate-50'
                     }`}

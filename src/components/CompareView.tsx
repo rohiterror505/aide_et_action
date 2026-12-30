@@ -26,7 +26,7 @@ import { FourBandBar } from './FourBandBar';
 import { ViewTabs } from './ViewTabs';
 
 type CompareMode = 'marks' | 'competency' | 'blooms';
-type CompareTab = 'subjects' | 'scorecard' | 'insights';
+type CompareTab = 'subjects' | 'scorecard';
 
 interface CompareViewProps {
   schools: School[];
@@ -364,17 +364,6 @@ export const CompareView: React.FC<CompareViewProps> = ({
           ))}
         </select>
 
-        <select
-          value={selectedGrade}
-          onChange={(e) => setSelectedGrade(e.target.value)}
-          className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-[#114b9e]"
-        >
-          <option value="All">All Classes ({stage.gradeRange})</option>
-          {stage.grades.map((g) => (
-            <option key={g} value={g}>{g}</option>
-          ))}
-        </select>
-
         {compareMode !== 'marks' && (
           <select
             value={activeSubject.id}
@@ -456,7 +445,6 @@ export const CompareView: React.FC<CompareViewProps> = ({
             tabs={[
               { id: 'subjects', label: 'Subjects & 4-Band Split' },
               { id: 'scorecard', label: 'Scorecard & Gender' },
-              { id: 'insights', label: 'Insights' },
             ]}
           />
 
@@ -557,20 +545,6 @@ export const CompareView: React.FC<CompareViewProps> = ({
               </div>
             </div>
           )}
-
-          {activeTab === 'insights' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              {marksInsights.map((ins, i) => (
-                <div key={i} className="card-surface p-4 flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0">{ins.icon}</div>
-                  <div>
-                    <div className="text-sm font-bold text-slate-900">{ins.title}</div>
-                    <p className="text-xs text-slate-600 mt-1 leading-relaxed">{ins.detail}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
       ) : compareMode === 'competency' ? (
         <div className="space-y-4">
@@ -644,18 +618,6 @@ export const CompareView: React.FC<CompareViewProps> = ({
                 </tr>
               </tbody>
             </table>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-            {compInsights.map((ins, i) => (
-              <div key={i} className="card-surface p-4 flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0">{ins.icon}</div>
-                <div>
-                  <div className="text-sm font-bold text-slate-900">{ins.title}</div>
-                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">{ins.detail}</p>
-                </div>
-              </div>
-            ))}
           </div>
         </div>
       ) : (
@@ -737,18 +699,6 @@ export const CompareView: React.FC<CompareViewProps> = ({
                 </tr>
               </tbody>
             </table>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-            {bloomInsights.map((ins, i) => (
-              <div key={i} className="card-surface p-4 flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0">{ins.icon}</div>
-                <div>
-                  <div className="text-sm font-bold text-slate-900">{ins.title}</div>
-                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">{ins.detail}</p>
-                </div>
-              </div>
-            ))}
           </div>
         </div>
       )}

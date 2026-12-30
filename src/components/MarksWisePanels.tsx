@@ -32,6 +32,7 @@ import { ZONE_COLORS } from '../data/benchmarks';
 import { LearningStage, StageSubjectMeta } from '../data/stages';
 import { avg, formatNumberIN, round1 } from '../utils/analytics';
 import { getSchoolStageSubjectResult } from '../utils/stageAnalytics';
+import { StudentDrillTable } from './StudentDrillTable';
 
 const BAND_COLORS = {
   needImp: '#ef4444', // 0-40%
@@ -56,48 +57,14 @@ export const UrgentSupportBanner: React.FC<{
   }, [rows]);
 
   return (
-    <div className="rounded-xl border border-rose-200/80 bg-rose-50/45 px-3 py-2 flex flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <span className="inline-flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-wide text-rose-700">
-          <AlertTriangle className="w-3.5 h-3.5" />
-          Urgent Support ({urgentSchools.length})
-        </span>
-        <span className="text-[10.5px] font-semibold text-slate-600">
-          <b className="text-rose-600">← Left of 0%</b>: &lt;40% · Urgent &nbsp;|&nbsp; <b className="text-emerald-600">Right →</b>: 41–100%
-        </span>
-      </div>
-
-      {urgentSchools.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {urgentSchools.map((r) => {
-            const isPinned = pinnedIds.includes(r.school.id);
-            return (
-              <button
-                key={r.school.id}
-                type="button"
-                onClick={() => onTogglePin(r.school.id)}
-                onMouseEnter={() => onHover?.(r.school.id)}
-                onMouseLeave={() => onHover?.(null)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border transition-all ${
-                  isPinned
-                    ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                    : 'bg-white text-rose-800 border-rose-200 hover:bg-rose-50'
-                }`}
-                title={`Click to pin ${r.school.name} for comparison`}
-              >
-                <span className="truncate max-w-[165px]">{r.school.name.split(',')[0]}</span>
-                <span
-                  className={`text-[9.5px] font-extrabold ${
-                    isPinned ? 'text-white/95' : 'text-rose-600'
-                  }`}
-                >
-                  {r.below40Pct}%
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+    <div className="rounded-xl border border-rose-200/80 bg-rose-50/45 px-3 py-2 flex items-center justify-between gap-3 flex-wrap">
+      <span className="inline-flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-wide text-rose-700">
+        <AlertTriangle className="w-3.5 h-3.5" />
+        Urgent Support ({urgentSchools.length})
+      </span>
+      <span className="text-[10.5px] font-semibold text-slate-600">
+        <b className="text-rose-600">← Schools below the origin 0 need urgent support</b> &nbsp;|&nbsp; <b className="text-emerald-600">Right →</b>: 41–100%
+      </span>
     </div>
   );
 };
@@ -121,12 +88,19 @@ export const FourBandButterflySection: React.FC<{
   selectedGrade: string | 'All';
   pinnedIds: string[];
   onTogglePin: (id: string) => void;
-}> = ({ schools, stage, selectedGrade, pinnedIds, onTogglePin }) => {
-  const [checkedSubjectIds, setCheckedSubjectIds] = useState<string[]>([]);
+  initialSubjectId?: string;
+}> = ({ schools, stage, selectedGrade, pinnedIds, onTogglePin, initialSubjectId }) => {
+  const [checkedSubjectIds, setCheckedSubjectIds] = useState<string[]>(
+    initialSubjectId ? [initialSubjectId] : []
+  );
+  React.useEffect(() => {
+    if (initialSubjectId) setCheckedSubjectIds([initialSubjectId]);
+  }, [initialSubjectId]);
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [displayMode, setDisplayMode] = useState<'butterfly' | 'list'>('butterfly');
   const [searchQuery, setSearchQuery] = useState('');
   const [hoveredRowId, setHoveredRowId] = useState<string | null>(null);
+  const [drillStudentId, setDrillStudentId] = useState<string | null>(null);
   const [page, setPage] = useState(0);
 
   // Valid checked subjects (defaults to ALL common subjects in the active stage)
@@ -394,6 +368,10 @@ export const FourBandButterflySection: React.FC<{
               onHover={setHoveredRowId}
               pinnedIds={pinnedIds}
               onTogglePin={onTogglePin}
+              drillStudentId={drillStudentId}
+              onToggleStudentDrill={(id) =>
+                setDrillStudentId((prev) => (prev === id ? null : id))
+              }
             />
             {rightHalf.length > 0 && (
               <ButterflyHalf
@@ -408,6 +386,10 @@ export const FourBandButterflySection: React.FC<{
                 onHover={setHoveredRowId}
                 pinnedIds={pinnedIds}
                 onTogglePin={onTogglePin}
+                drillStudentId={drillStudentId}
+                onToggleStudentDrill={(id) =>
+                  setDrillStudentId((prev) => (prev === id ? null : id))
+                }
               />
             )}
           </div>
@@ -428,8 +410,8 @@ export const FourBandButterflySection: React.FC<{
                     {pinned ? <CheckSquare className="w-4 h-4 text-[#f97316] shrink-0" /> : <Square className="w-4 h-4 text-slate-300 shrink-0" />}
                     <span className="text-xs font-extrabold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 min-w-[38px] text-center">#{rank}</span>
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-slate-900 truncate">{row.school.city}</div>
-                      <div className="text-[10px] text-slate-500">{row.school.zone} · {formatNumberIN(row.assessed)} entries</div>
+                      <div className="text-xs font-bold text-slate-900 truncate">{row.school.name}</div>
+                      <div className="text-[10px] text-slate-500">{row.school.city} · {formatNumberIN(row.assessed)} entries</div>
                     </div>
                   </div>
                   <div className="lg:col-span-5">
@@ -446,6 +428,19 @@ export const FourBandButterflySection: React.FC<{
             })}
           </div>
         )}
+
+        {/* Further Student Drill-Down Table when a school checkbox is checked */}
+        {drillStudentId && (() => {
+          const activeRow = filtered.find((r) => r.school.id === drillStudentId);
+          if (!activeRow) return null;
+          return (
+            <StudentDrillTable
+              row={activeRow}
+              subjectLabel={activeSubjects.map((s) => s.label).join(' · ')}
+              onClose={() => setDrillStudentId(null)}
+            />
+          );
+        })()}
       </div>
     </div>
   );
@@ -459,7 +454,19 @@ export const ButterflyHalf: React.FC<{
   onHover: (id: string | null) => void;
   pinnedIds: string[];
   onTogglePin: (id: string) => void;
-}> = ({ title, rows, startRank, hoveredRowId, onHover, pinnedIds, onTogglePin }) => {
+  drillStudentId?: string | null;
+  onToggleStudentDrill?: (id: string) => void;
+}> = ({
+  title,
+  rows,
+  startRank,
+  hoveredRowId,
+  onHover,
+  pinnedIds,
+  onTogglePin,
+  drillStudentId,
+  onToggleStudentDrill,
+}) => {
   const ticks = [-100, -80, -60, -40, -20, 0, 20, 40, 60, 80, 100];
   const hoveredRow = rows.find((r) => r.school.id === hoveredRowId);
   const hoveredIdx = hoveredRow ? rows.indexOf(hoveredRow) : -1;
@@ -472,7 +479,7 @@ export const ButterflyHalf: React.FC<{
       </div>
 
       <div className="relative border border-slate-800 bg-white overflow-visible">
-        <div className="pointer-events-none absolute inset-0 left-[72px] sm:left-[88px] right-0">
+        <div className="pointer-events-none absolute inset-0 left-[155px] sm:left-[205px] right-0">
           {ticks.map((t) => {
             const pct = ((t + 100) / 200) * 100;
             return (
@@ -504,10 +511,21 @@ export const ButterflyHalf: React.FC<{
                   isHovered ? 'bg-[#c9dce9]/80' : isPinned ? 'bg-amber-100/75' : ''
                 }`}
               >
-                <div className="w-[72px] sm:w-[88px] shrink-0 px-1.5 flex items-center gap-1 text-[8.5px] leading-none overflow-hidden select-none">
-                  <span className="font-bold text-slate-500 w-[20px] shrink-0 text-right">{rankNum}</span>
-                  <span className={`truncate ${isHovered ? 'font-extrabold text-slate-900' : 'font-medium text-slate-700'}`}>
-                    {row.school.city}
+                <div className="w-[155px] sm:w-[205px] shrink-0 px-1.5 flex items-center gap-1 text-[8.5px] leading-none overflow-hidden select-none">
+                  <input
+                    type="checkbox"
+                    checked={drillStudentId === row.school.id}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (onToggleStudentDrill) onToggleStudentDrill(row.school.id);
+                    }}
+                    onChange={() => {}}
+                    title="Check to view student list (4-band)"
+                    className="w-2.5 h-2.5 accent-[#114b9e] cursor-pointer shrink-0"
+                  />
+                  <span className="font-bold text-slate-500 w-[14px] shrink-0 text-right">{rankNum}</span>
+                  <span className={`truncate ${isHovered ? 'font-extrabold text-slate-900' : 'font-medium text-slate-700'}`} title={row.school.name}>
+                    {row.school.name}
                   </span>
                 </div>
                 <div className="flex-1 min-w-0">
@@ -527,7 +545,7 @@ export const ButterflyHalf: React.FC<{
           >
             <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-white/15">
               <span className="font-bold text-xs truncate">
-                #{startRank + hoveredIdx} {hoveredRow.school.city} ({hoveredRow.school.zone})
+                #{startRank + hoveredIdx} {hoveredRow.school.name}
               </span>
               <span className="text-[10px] text-slate-300 shrink-0">{formatNumberIN(hoveredRow.assessed)}</span>
             </div>

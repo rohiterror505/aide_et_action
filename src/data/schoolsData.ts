@@ -107,7 +107,7 @@ function buildSchools(): School[] {
         coCurrBias: sDef.coCurrBias,
       };
       const city = `${sDef.block}, ${sDef.district}`;
-      const name = sDef.name;
+      const name = `Bridge Learning Center ${idx}, ${sDef.block}, ${sDef.district}`;
       const code = `AEA-${sDef.district.slice(0, 3).toUpperCase()}-${String(idx).padStart(2, '0')}`;
       const board: Board = sDef.board;
       const setting: SettingType = sDef.setting;

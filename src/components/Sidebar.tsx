@@ -22,7 +22,7 @@ import {
   MapPin,
 } from 'lucide-react';
 import { ActiveView } from '../types/school';
-import { LEARNING_STAGES, StageId } from '../data/stages';
+import { StageId } from '../data/stages';
 import { AlignLogo } from './AlignLogo';
 
 export type ReportMode = 'marks' | 'competency' | 'blooms';
@@ -309,7 +309,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         {REPORT_MODULES.map((mod) => {
                           const Icon = mod.icon;
                           const isModActive = activeModule === mod.id;
-                          const isModOpen = expandedModule === mod.id;
 
                           return (
                             <div key={mod.id} className="relative">
@@ -317,56 +316,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                 <span className="absolute -left-[18.5px] top-[12px] w-2 h-2 rounded-full bg-white shadow-[0_0_0_3px_rgba(255,255,255,0.22)]" />
                               )}
                               <button
-                                onClick={() => handleToggleModule(mod.id)}
+                                onClick={() => onSelectReportStage(mod.id, selectedStage)}
                                 className={`w-full flex items-center gap-1.5 px-2 py-1.5 rounded-md text-[12.5px] transition-all ${
                                   isModActive
                                     ? 'text-white font-semibold bg-white/12'
                                     : 'text-blue-100/85 hover:text-white hover:bg-white/8 font-medium'
                                 }`}
-                                aria-expanded={isModOpen}
                               >
                                 <Icon className="w-3.5 h-3.5 shrink-0 opacity-90" />
                                 <span className="truncate flex-1 text-left">{mod.label}</span>
-                                {isModOpen ? (
-                                  <ChevronUp className="w-3 h-3 text-blue-100/80 shrink-0" />
-                                ) : (
-                                  <ChevronDown className="w-3 h-3 text-blue-100/80 shrink-0" />
-                                )}
                               </button>
-
-                              {/* Stages + India Map inside each module */}
-                              {isModOpen && (
-                                <div className="relative mt-0.5 ml-[10px] pl-3 border-l border-white/20 space-y-0.5 pb-1">
-                                  {LEARNING_STAGES.map((st) => {
-                                    const isStageActive =
-                                      activeView === mod.id && selectedStage === st.id;
-                                    return (
-                                      <div key={st.id} className="relative">
-                                        {isStageActive && (
-                                          <span className="absolute -left-[16.5px] top-[10px] w-2 h-2 rounded-full bg-white shadow-[0_0_0_3px_rgba(255,255,255,0.22)]" />
-                                        )}
-                                        <button
-                                          onClick={() => onSelectReportStage(mod.id, st.id)}
-                                          className={`w-full flex items-center justify-between px-2 py-1 rounded-md text-[11.5px] transition-all text-left ${
-                                            isStageActive
-                                              ? 'text-white font-semibold bg-white/12'
-                                              : 'text-blue-100/75 hover:text-white hover:bg-white/8'
-                                          }`}
-                                        >
-                                          <span className="truncate">{st.shortLabel}</span>
-                                          <span
-                                            className={`text-[9.5px] font-semibold shrink-0 ml-1 ${
-                                              isStageActive ? 'text-white' : 'text-blue-200/70'
-                                            }`}
-                                          >
-                                            {st.gradeRange}
-                                          </span>
-                                        </button>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              )}
                             </div>
                           );
                         })}

@@ -21,10 +21,12 @@ import {
   ArrowUpNarrowWide,
   ArrowDownWideNarrow,
   MapPin,
+  ArrowLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { School, Zone } from '../types/school';
 import { ZONE_COLORS } from '../data/benchmarks';
-import { getStageById, StageId } from '../data/stages';
+import { getStageById, LEARNING_STAGES, StageId } from '../data/stages';
 import { AEA_DISTRICTS, AeaDistrictId, getAeaScopeLabel, getAeaScopeOffset } from '../data/aeaTargets';
 import { avg, round1, ZONES } from '../utils/analytics';
 import {
@@ -35,6 +37,7 @@ import {
   getZoneBloomBreakdown,
 } from '../utils/stageAnalytics';
 import { ButterflyHalf, ButterflyRow, UrgentSupportBanner } from './MarksWisePanels';
+import { StudentDrillTable } from './StudentDrillTable';
 import { FourBandBar } from './FourBandBar';
 import { MpCompactMapCard } from './MpCompactMapCard';
 import { DistrictCurlyFooter } from './DistrictCurlyFooter';
@@ -62,11 +65,17 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
   pinnedIds,
   onTogglePin,
   stageId: controlledStageId,
+  onChangeStage,
   mpDistrictId = null,
   mpBlockId = null,
   onChangeMpScope,
 }) => {
-  const stageId = controlledStageId ?? 'stage1';
+  const [localStageId, setLocalStageId] = useState<StageId>('stage1');
+  const stageId = controlledStageId ?? localStageId;
+  const setStageId = (id: StageId) => {
+    if (onChangeStage) onChangeStage(id);
+    else setLocalStageId(id);
+  };
   const [localDistrictId, setLocalDistrictId] = useState<AeaDistrictId | null>(null);
   const [localBlockId, setLocalBlockId] = useState<string | null>(null);
   const activeDistrictId = onChangeMpScope ? mpDistrictId : localDistrictId;
@@ -78,6 +87,14 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
       setLocalBlockId(b);
     }
   };
+  const handleDistrictToggle = (dId: AeaDistrictId) => {
+    if (activeDistrictId === dId && !activeBlockId) handleSelectMpScope(null, null);
+    else handleSelectMpScope(dId, null);
+  };
+  const handleBlockToggle = (dId: AeaDistrictId, bId: string) => {
+    if (activeBlockId === bId) handleSelectMpScope(dId, null);
+    else handleSelectMpScope(dId, bId);
+  };
   const scopeOffset = getAeaScopeOffset(activeDistrictId, activeBlockId);
   const scopeLabel = getAeaScopeLabel(activeDistrictId, activeBlockId);
   const clampPct = (v: number) => Math.max(0, Math.min(100, round1(v)));
@@ -88,6 +105,8 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [hoveredRowId, setHoveredRowId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [showSchoolDrill, setShowSchoolDrill] = useState(false);
+  const [drillStudentId, setDrillStudentId] = useState<string | null>(null);
 
   React.useEffect(() => {
     setSelectedGrade('All');
@@ -388,13 +407,14 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
           </select>
 
           <select
-            value={selectedGrade}
-            onChange={(e) => setSelectedGrade(e.target.value)}
+            value={stageId}
+            onChange={(e) => setStageId(e.target.value as StageId)}
             className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-[#114b9e]"
           >
-            <option value="All">Holistic ({stage.gradeRange})</option>
-            {stage.grades.map((g) => (
-              <option key={g} value={g}>{g}</option>
+            {LEARNING_STAGES.map((st) => (
+              <option key={st.id} value={st.id}>
+                {st.shortLabel} ({st.gradeRange})
+              </option>
             ))}
           </select>
         </div>
@@ -477,6 +497,8 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
 
       {/* Side-by-Side Literacy (Left) & Numeracy (Right) 6-Block Bloom's Comparison */}
       <div className="space-y-4">
+        {!showSchoolDrill && (
+        <>
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
           {[literacyBloomData, numeracyBloomData].map((series) => (
             <div key={series.subj.id} className="border border-slate-200 rounded-xl overflow-hidden bg-white">
@@ -492,20 +514,32 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
                     Avg: {series.avgScore}%
                   </span>
                 </div>
-                <select
-                  value={selectedLevel}
-                  onChange={(e) => {
-                    setSubjectId(series.subj.id);
-                    setSelectedLevel(e.target.value as BloomLevelKey);
-                  }}
-                  className="px-2 py-0.5 rounded-md bg-white text-slate-900 text-[11px] font-bold focus:outline-none"
-                >
-                  {BLOOM_LEVEL_DEFS.map((b) => (
-                    <option key={b.key} value={b.key}>
-                      {b.label} ({b.tier})
-                    </option>
-                  ))}
-                </select>
+                <div className="flex items-center gap-1.5">
+                  <select
+                    value={selectedLevel}
+                    onChange={(e) => {
+                      setSubjectId(series.subj.id);
+                      setSelectedLevel(e.target.value as BloomLevelKey);
+                    }}
+                    className="px-2 py-0.5 rounded-md bg-white text-slate-900 text-[11px] font-bold focus:outline-none"
+                  >
+                    {BLOOM_LEVEL_DEFS.map((b) => (
+                      <option key={b.key} value={b.key}>
+                        {b.label} ({b.tier})
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubjectId(series.subj.id);
+                      setShowSchoolDrill(true);
+                    }}
+                    className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg bg-white text-slate-900 hover:bg-slate-100 text-[10px] font-bold whitespace-nowrap shrink-0"
+                  >
+                    Drill Down Schools <ChevronRight className="w-3 h-3" />
+                  </button>
+                </div>
               </div>
 
               <div className="p-3">
@@ -539,17 +573,22 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
                         className="cursor-pointer"
                         onClick={(d) => {
                           if (d && d.districtId && d.blockId) {
-                            handleSelectMpScope(d.districtId as AeaDistrictId, String(d.blockId));
+                            handleBlockToggle(d.districtId as AeaDistrictId, String(d.blockId));
                           }
                         }}
                       >
-                        {series.points.map((entry) => (
-                          <Cell
-                            key={entry.blockId}
-                            fill={entry.color}
-                            fillOpacity={!activeBlockId || activeBlockId === entry.blockId ? 0.95 : 0.35}
-                          />
-                        ))}
+                        {series.points.map((entry) => {
+                          const isDimmed =
+                            (activeDistrictId && activeDistrictId !== entry.districtId) ||
+                            (activeBlockId && activeBlockId !== entry.blockId);
+                          return (
+                            <Cell
+                              key={entry.blockId}
+                              fill={entry.color}
+                              fillOpacity={isDimmed ? 0.3 : 0.95}
+                            />
+                          );
+                        })}
                         <LabelList dataKey="score" position="top" formatter={(v: number) => `${v}%`} style={{ fontSize: 10, fontWeight: 700, fill: '#334155' }} />
                       </Bar>
                     </BarChart>
@@ -557,7 +596,7 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
                 </div>
                 <DistrictCurlyFooter
                   activeDistrictId={activeDistrictId}
-                  onSelectDistrict={(dId) => handleSelectMpScope(dId, null)}
+                  onSelectDistrict={handleDistrictToggle}
                   paddingClass="pl-[40px] pr-[64px]"
                 />
               </div>
@@ -565,162 +604,287 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
           ))}
         </div>
 
-        {/* Descriptor Bar with synced Literacy | Numeracy & Bloom's Level selector */}
-        <div className="rounded-lg bg-slate-50 border border-slate-200/80 px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div className="text-[11.5px] text-slate-600 flex items-center gap-2 flex-wrap">
-            <span className="px-2 py-0.5 rounded text-white text-[10.5px] font-bold" style={{ backgroundColor: activeLevelDef.color }}>
-              {activeLevelDef.label}
-            </span>
-            <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${activeLevelDef.tier === 'HOTS' ? 'bg-pink-100 text-pink-700' : 'bg-sky-100 text-sky-700'}`}>
-              {activeLevelDef.tier}
-            </span>
-            <span>{activeLevelDef.desc}</span>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto flex-wrap">
-            <div className="inline-flex bg-white border border-slate-200 rounded-lg p-0.5 shadow-xs">
-              {stage.subjects.map((s) => {
-                const active = s.id === activeSubject.id;
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setSubjectId(s.id)}
-                    className={`px-3 py-1 rounded-md text-[11px] font-bold transition-all ${
-                      active ? 'text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                    style={active ? { backgroundColor: s.color } : undefined}
-                  >
-                    {s.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <select
-              value={selectedLevel}
-              onChange={(e) => setSelectedLevel(e.target.value as BloomLevelKey)}
-              className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-bold text-slate-800 focus:outline-none focus:border-[#114b9e] shadow-xs"
-            >
-              {BLOOM_LEVEL_DEFS.map((b) => (
-                <option key={b.key} value={b.key}>
-                  {b.label} ({b.tier})
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Matching Marks/Competency Row: By Gender & By Category (6 Blocks + Curly Brackets + Avg Value) */}
+        {/* Row 2: By Gender — Literacy & Numeracy (6 Blocks · 3 Districts) */}
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
-          <div className="border border-slate-200 rounded-xl p-3.5 bg-white">
-            <div className="flex items-center justify-between gap-2 mb-1.5">
-              <h3 className="text-xs font-extrabold text-slate-800 uppercase tracking-wide">
-                By Gender — {activeLevelDef.label} (6 Blocks)
-              </h3>
-              <div className="flex items-center gap-3 text-[10.5px] font-bold">
-                <span className="inline-flex items-center gap-1 text-sky-600">
-                  <span className="w-2.5 h-2.5 rounded-[2px] bg-sky-400" /> Boys
-                </span>
-                <span className="inline-flex items-center gap-1 text-pink-600">
-                  <span className="w-2.5 h-2.5 rounded-[2px] bg-pink-400" /> Girls
-                </span>
+          {[literacyBloomData, numeracyBloomData].map((series) => (
+            <div key={`${series.subj.id}-gender`} className="border border-slate-200 rounded-xl overflow-hidden bg-white">
+              <div
+                className="px-3.5 py-2 flex items-center justify-between gap-2 text-white"
+                style={{ backgroundColor: series.subj.color }}
+              >
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wide whitespace-nowrap">
+                    {series.subj.label} · By Gender
+                  </span>
+                  <span className="text-[10px] font-semibold bg-white/20 px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                    Avg: {series.avgScore}%
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <select
+                    value={selectedLevel}
+                    onChange={(e) => {
+                      setSubjectId(series.subj.id);
+                      setSelectedLevel(e.target.value as BloomLevelKey);
+                    }}
+                    className="px-2 py-0.5 rounded-md bg-white text-slate-900 text-[11px] font-bold focus:outline-none"
+                  >
+                    {BLOOM_LEVEL_DEFS.map((b) => (
+                      <option key={b.key} value={b.key}>
+                        {b.label} ({b.tier})
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubjectId(series.subj.id);
+                      setShowSchoolDrill(true);
+                    }}
+                    className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg bg-white text-slate-900 hover:bg-slate-100 text-[10px] font-bold whitespace-nowrap shrink-0"
+                  >
+                    Drill Down Schools <ChevronRight className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+              <div className="p-3">
+                <div className="flex items-center justify-end gap-3 px-1 pb-1 text-[10.5px] font-bold">
+                  <span className="inline-flex items-center gap-1 text-sky-600">
+                    <span className="w-2.5 h-2.5 rounded-[2px] bg-[#38bdf8]" /> Boys
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-pink-600">
+                    <span className="w-2.5 h-2.5 rounded-[2px] bg-[#f472b6]" /> Girls
+                  </span>
+                </div>
+                <div className="h-[195px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={series.points} margin={{ top: 14, right: 64, left: -18, bottom: 2 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                      <XAxis dataKey="name" tick={{ fontSize: 10, fontWeight: 700, fill: '#334155' }} />
+                      <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 9.5, fill: '#64748b' }} />
+                      <Tooltip
+                        cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }}
+                        formatter={(v: number, name: string) => [`${v}%`, `${series.subj.label} (${name})`]}
+                      />
+                      <ReferenceLine
+                        y={series.avgScore}
+                        stroke="#0f172a"
+                        strokeDasharray="5 5"
+                        strokeWidth={1.5}
+                        label={{
+                          value: `Avg ${series.avgScore}%`,
+                          position: 'right',
+                          fill: '#0f172a',
+                          fontSize: 10,
+                          fontWeight: 700,
+                        }}
+                      />
+                      <Bar
+                        dataKey="boys"
+                        name="Boys"
+                        fill="#38bdf8"
+                        radius={[4, 4, 0, 0]}
+                        barSize={16}
+                        className="cursor-pointer"
+                        onClick={(d) => {
+                          if (d && d.districtId && d.blockId) {
+                            handleBlockToggle(d.districtId as AeaDistrictId, String(d.blockId));
+                          }
+                        }}
+                      >
+                        {series.points.map((pt) => {
+                          const isDimmed =
+                            (activeDistrictId && activeDistrictId !== pt.districtId) ||
+                            (activeBlockId && activeBlockId !== pt.blockId);
+                          return <Cell key={pt.blockId} fill="#38bdf8" fillOpacity={isDimmed ? 0.3 : 0.95} />;
+                        })}
+                      </Bar>
+                      <Bar
+                        dataKey="girls"
+                        name="Girls"
+                        fill="#f472b6"
+                        radius={[4, 4, 0, 0]}
+                        barSize={16}
+                        className="cursor-pointer"
+                        onClick={(d) => {
+                          if (d && d.districtId && d.blockId) {
+                            handleBlockToggle(d.districtId as AeaDistrictId, String(d.blockId));
+                          }
+                        }}
+                      >
+                        {series.points.map((pt) => {
+                          const isDimmed =
+                            (activeDistrictId && activeDistrictId !== pt.districtId) ||
+                            (activeBlockId && activeBlockId !== pt.blockId);
+                          return <Cell key={pt.blockId} fill="#f472b6" fillOpacity={isDimmed ? 0.3 : 0.95} />;
+                        })}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <DistrictCurlyFooter
+                  activeDistrictId={activeDistrictId}
+                  onSelectDistrict={handleDistrictToggle}
+                  paddingClass="pl-[42px] pr-[64px]"
+                />
               </div>
             </div>
-            <div className="h-[205px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={activeBloomBlockData.points} margin={{ top: 14, right: 64, left: -18, bottom: 2 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                  <XAxis dataKey="name" tick={{ fontSize: 10, fontWeight: 700, fill: '#334155' }} />
-                  <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 9.5, fill: '#64748b' }} />
-                  <Tooltip
-                    cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }}
-                    formatter={(v: number, name: string) => [`${v}%`, name]}
-                  />
-                  <ReferenceLine
-                    y={activeBloomBlockData.avgScore}
-                    stroke="#0f172a"
-                    strokeDasharray="5 5"
-                    strokeWidth={1.5}
-                    label={{
-                      value: `Avg ${activeBloomBlockData.avgScore}%`,
-                      position: 'right',
-                      fill: '#0f172a',
-                      fontSize: 10,
-                      fontWeight: 700,
-                    }}
-                  />
-                  <Bar dataKey="boys" name="Boys" fill="#38bdf8" radius={[4, 4, 0, 0]} barSize={16} />
-                  <Bar dataKey="girls" name="Girls" fill="#f472b6" radius={[4, 4, 0, 0]} barSize={16} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            <DistrictCurlyFooter
-              activeDistrictId={activeDistrictId}
-              onSelectDistrict={(dId) => handleSelectMpScope(dId, null)}
-              paddingClass="pl-[42px] pr-[64px]"
-            />
-          </div>
-
-          <div className="border border-slate-200 rounded-xl p-3.5 bg-white">
-            <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
-              <h3 className="text-xs font-extrabold text-slate-800 uppercase tracking-wide">
-                By Category — {activeLevelDef.label} (6 Blocks × 4)
-              </h3>
-              <div className="flex items-center gap-2.5 text-[10px] font-bold">
-                <span className="inline-flex items-center gap-1 text-sky-700">
-                  <span className="w-2 h-2 rounded-[2px] bg-[#38bdf8]" /> OBC
-                </span>
-                <span className="inline-flex items-center gap-1 text-pink-700">
-                  <span className="w-2 h-2 rounded-[2px] bg-[#f472b6]" /> SC
-                </span>
-                <span className="inline-flex items-center gap-1 text-amber-700">
-                  <span className="w-2 h-2 rounded-[2px] bg-[#eab308]" /> ST
-                </span>
-                <span className="inline-flex items-center gap-1 text-teal-700">
-                  <span className="w-2 h-2 rounded-[2px] bg-[#2dd4bf]" /> Gen
-                </span>
-              </div>
-            </div>
-            <div className="h-[205px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={activeBloomBlockData.points} margin={{ top: 14, right: 64, left: -18, bottom: 2 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                  <XAxis dataKey="name" tick={{ fontSize: 10, fontWeight: 700, fill: '#334155' }} />
-                  <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 9.5, fill: '#64748b' }} />
-                  <Tooltip
-                    cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }}
-                    formatter={(v: number, name: string) => [`${v}%`, name]}
-                  />
-                  <ReferenceLine
-                    y={activeBloomBlockData.avgScore}
-                    stroke="#0f172a"
-                    strokeDasharray="5 5"
-                    strokeWidth={1.5}
-                    label={{
-                      value: `Avg ${activeBloomBlockData.avgScore}%`,
-                      position: 'right',
-                      fill: '#0f172a',
-                      fontSize: 10,
-                      fontWeight: 700,
-                    }}
-                  />
-                  <Bar dataKey="obc" name="OBC" fill="#38bdf8" radius={[3, 3, 0, 0]} barSize={10} />
-                  <Bar dataKey="sc" name="SC" fill="#f472b6" radius={[3, 3, 0, 0]} barSize={10} />
-                  <Bar dataKey="st" name="ST" fill="#eab308" radius={[3, 3, 0, 0]} barSize={10} />
-                  <Bar dataKey="general" name="General" fill="#2dd4bf" radius={[3, 3, 0, 0]} barSize={10} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            <DistrictCurlyFooter
-              activeDistrictId={activeDistrictId}
-              onSelectDistrict={(dId) => handleSelectMpScope(dId, null)}
-              paddingClass="pl-[42px] pr-[64px]"
-            />
-          </div>
+          ))}
         </div>
 
-        <div className="space-y-4">
+        {/* Row 3: By Category — Literacy & Numeracy (6 Blocks × 4 Categories) */}
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
+          {[literacyBloomData, numeracyBloomData].map((series) => (
+            <div key={`${series.subj.id}-category`} className="border border-slate-200 rounded-xl overflow-hidden bg-white">
+              <div
+                className="px-3.5 py-2 flex items-center justify-between gap-2 text-white"
+                style={{ backgroundColor: series.subj.color }}
+              >
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wide whitespace-nowrap">
+                    {series.subj.label} · By Category
+                  </span>
+                  <span className="text-[10px] font-semibold bg-white/20 px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                    Avg: {series.avgScore}%
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <select
+                    value={selectedLevel}
+                    onChange={(e) => {
+                      setSubjectId(series.subj.id);
+                      setSelectedLevel(e.target.value as BloomLevelKey);
+                    }}
+                    className="px-2 py-0.5 rounded-md bg-white text-slate-900 text-[11px] font-bold focus:outline-none"
+                  >
+                    {BLOOM_LEVEL_DEFS.map((b) => (
+                      <option key={b.key} value={b.key}>
+                        {b.label} ({b.tier})
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubjectId(series.subj.id);
+                      setShowSchoolDrill(true);
+                    }}
+                    className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg bg-white text-slate-900 hover:bg-slate-100 text-[10px] font-bold whitespace-nowrap shrink-0"
+                  >
+                    Drill Down Schools <ChevronRight className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+              <div className="p-3">
+                <div className="flex items-center justify-end gap-2.5 px-1 pb-1 text-[10px] font-bold">
+                  <span className="inline-flex items-center gap-1 text-sky-700">
+                    <span className="w-2 h-2 rounded-[2px] bg-[#38bdf8]" /> OBC
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-pink-700">
+                    <span className="w-2 h-2 rounded-[2px] bg-[#f472b6]" /> SC
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-amber-700">
+                    <span className="w-2 h-2 rounded-[2px] bg-[#eab308]" /> ST
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-teal-700">
+                    <span className="w-2 h-2 rounded-[2px] bg-[#2dd4bf]" /> Gen
+                  </span>
+                </div>
+                <div className="h-[195px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={series.points} margin={{ top: 14, right: 64, left: -18, bottom: 2 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                      <XAxis dataKey="name" tick={{ fontSize: 10, fontWeight: 700, fill: '#334155' }} />
+                      <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 9.5, fill: '#64748b' }} />
+                      <Tooltip
+                        cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }}
+                        formatter={(v: number, name: string) => [`${v}%`, `${series.subj.label} (${name})`]}
+                      />
+                      <ReferenceLine
+                        y={series.avgScore}
+                        stroke="#0f172a"
+                        strokeDasharray="5 5"
+                        strokeWidth={1.5}
+                        label={{
+                          value: `Avg ${series.avgScore}%`,
+                          position: 'right',
+                          fill: '#0f172a',
+                          fontSize: 10,
+                          fontWeight: 700,
+                        }}
+                      />
+                      {(
+                        [
+                          { key: 'obc', label: 'OBC', color: '#38bdf8' },
+                          { key: 'sc', label: 'SC', color: '#f472b6' },
+                          { key: 'st', label: 'ST', color: '#eab308' },
+                          { key: 'general', label: 'General', color: '#2dd4bf' },
+                        ] as const
+                      ).map((cat) => (
+                        <Bar
+                          key={cat.key}
+                          dataKey={cat.key}
+                          name={cat.label}
+                          fill={cat.color}
+                          radius={[3, 3, 0, 0]}
+                          barSize={10}
+                          className="cursor-pointer"
+                          onClick={(d) => {
+                            if (d && d.districtId && d.blockId) {
+                              handleBlockToggle(d.districtId as AeaDistrictId, String(d.blockId));
+                            }
+                          }}
+                        >
+                          {series.points.map((pt) => {
+                            const isDimmed =
+                              (activeDistrictId && activeDistrictId !== pt.districtId) ||
+                              (activeBlockId && activeBlockId !== pt.blockId);
+                            return <Cell key={pt.blockId} fill={cat.color} fillOpacity={isDimmed ? 0.3 : 0.95} />;
+                          })}
+                        </Bar>
+                      ))}
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <DistrictCurlyFooter
+                  activeDistrictId={activeDistrictId}
+                  onSelectDistrict={handleDistrictToggle}
+                  paddingClass="pl-[42px] pr-[64px]"
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+        </>
+        )}
+
+        {showSchoolDrill && (
+        <div className="space-y-3">
+          <div className="card-surface px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-bold flex-wrap">
+              <button
+                type="button"
+                onClick={() => setShowSchoolDrill(false)}
+                className="inline-flex items-center gap-1 text-[#114b9e] hover:underline"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> All Charts
+              </button>
+              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+              <span style={{ color: activeSubject.textColor }}>
+                {stage.shortLabel} · {activeSubject.label}
+              </span>
+              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+              <span className="text-slate-800">{activeLevelDef.label} ({activeLevelDef.tier})</span>
+              <span className="text-slate-400 font-normal ml-1">· {scopeLabel}</span>
+            </div>
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700"
+            >
+              <Download className="w-3.5 h-3.5" /> Export CSV
+            </button>
+          </div>
 
           {/* Bottom Full-Width Drill-Down Card: 4-Band Scale | By Zone | Problem Schools */}
           <div className="border border-slate-200 rounded-xl p-4 bg-white space-y-3">
@@ -818,6 +982,10 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
                     onHover={setHoveredRowId}
                     pinnedIds={pinnedIds}
                     onTogglePin={onTogglePin}
+                    drillStudentId={drillStudentId}
+                    onToggleStudentDrill={(id) =>
+                      setDrillStudentId((prev) => (prev === id ? null : id))
+                    }
                   />
                   {butterflyRight.length > 0 && (
                     <ButterflyHalf
@@ -828,9 +996,24 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
                       onHover={setHoveredRowId}
                       pinnedIds={pinnedIds}
                       onTogglePin={onTogglePin}
+                      drillStudentId={drillStudentId}
+                      onToggleStudentDrill={(id) =>
+                        setDrillStudentId((prev) => (prev === id ? null : id))
+                      }
                     />
                   )}
                 </div>
+                {drillStudentId && (() => {
+                  const activeRow = butterflyRanked.find((r) => r.school.id === drillStudentId);
+                  if (!activeRow) return null;
+                  return (
+                    <StudentDrillTable
+                      row={activeRow}
+                      subjectLabel={`${activeSubject.label} · ${activeLevelDef.label}`}
+                      onClose={() => setDrillStudentId(null)}
+                    />
+                  );
+                })()}
               </div>
             ) : drillMode === 'zones' ? (
               <div className="h-[220px] min-h-[220px] w-full">
@@ -922,6 +1105,7 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
             )}
           </div>
         </div>
+        )}
       </div>
     </div>
   );

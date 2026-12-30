@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { Board, School, Zone } from '../types/school';
 import { ZONE_COLORS } from '../data/benchmarks';
-import { getStageById, StageId, StageSubjectMeta } from '../data/stages';
+import { getStageById, LEARNING_STAGES, StageId, StageSubjectMeta } from '../data/stages';
 import { AEA_DISTRICTS, AeaDistrictId, getAeaScopeLabel, getAeaScopeOffset } from '../data/aeaTargets';
 import { avg, round1, ZONES } from '../utils/analytics';
 import {
@@ -39,7 +39,7 @@ import { MpCompactMapCard } from './MpCompactMapCard';
 import { ExamQuestionPanel } from './ExamQuestionPanel';
 import { ClubbedDistrictCharts } from './ClubbedDistrictCharts';
 
-type MarksSubTab = 'subjects' | 'butterfly' | 'growth' | 'exam';
+type MarksSubTab = 'subjects' | 'growth' | 'exam';
 
 interface MarksWiseViewProps {
   allSchools: School[];
@@ -62,12 +62,18 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
   pinnedIds,
   onTogglePin,
   stageId: controlledStageId,
+  onChangeStage,
   mpDistrictId = null,
   mpBlockId = null,
   onChangeMpScope,
 }) => {
   const [subTab, setSubTab] = useState<MarksSubTab>('subjects');
-  const stageId = controlledStageId ?? 'stage1';
+  const [localStageId, setLocalStageId] = useState<StageId>('stage1');
+  const stageId = controlledStageId ?? localStageId;
+  const setStageId = (id: StageId) => {
+    if (onChangeStage) onChangeStage(id);
+    else setLocalStageId(id);
+  };
   const [localDistrictId, setLocalDistrictId] = useState<AeaDistrictId | null>(null);
   const [localBlockId, setLocalBlockId] = useState<string | null>(null);
   const activeDistrictId = onChangeMpScope ? mpDistrictId : localDistrictId;
@@ -280,13 +286,14 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
           </select>
 
           <select
-            value={selectedGrade}
-            onChange={(e) => setSelectedGrade(e.target.value)}
+            value={stageId}
+            onChange={(e) => setStageId(e.target.value as StageId)}
             className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-[#114b9e]"
           >
-            <option value="All">Holistic ({stage.gradeRange})</option>
-            {stage.grades.map((g) => (
-              <option key={g} value={g}>{g}</option>
+            {LEARNING_STAGES.map((st) => (
+              <option key={st.id} value={st.id}>
+                {st.shortLabel} ({st.gradeRange})
+              </option>
             ))}
           </select>
         </div>
@@ -303,68 +310,66 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
           />
         </div>
 
-        <div className="xl:col-span-6 card-surface p-4 flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="xl:col-span-6 card-surface p-4 flex flex-col gap-3">
+          <div className="flex flex-col gap-2">
             <div>
               <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-600">
                 {scopeLabel} · {stage.label} ({stage.gradeRange})
               </div>
-              <h2 className="text-[15px] font-extrabold text-slate-900">
-                Subjects Overview
+              <h2 className="text-[15px] font-extrabold text-slate-900 leading-tight mt-0.5">
+                Student Frequency in Specified Marks Range
               </h2>
             </div>
-            <ViewTabs<MarksSubTab>
-              activeTab={subTab}
-              onChange={(t) => {
-                setSubTab(t);
-                if (t !== 'subjects') setDrillSubjectId(null);
-              }}
-              tabs={[
-                { id: 'subjects', label: 'Subjects' },
-                { id: 'butterfly', label: '4-Band' },
-                { id: 'growth', label: '0% Growth' },
-                { id: 'exam', label: 'Term & Exam' },
-              ]}
-            />
+            <div className="self-start">
+              <ViewTabs<MarksSubTab>
+                activeTab={subTab}
+                onChange={(t) => {
+                  setSubTab(t);
+                  if (t !== 'subjects') setDrillSubjectId(null);
+                }}
+                tabs={[
+                  { id: 'subjects', label: 'Subjects' },
+                  { id: 'growth', label: '0% Growth' },
+                  { id: 'exam', label: 'Term & Exam' },
+                ]}
+              />
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             {subjectCards.map(({ subj, stats }) => (
               <button
                 key={subj.id}
                 onClick={() => setDrillSubjectId(subj.id)}
-                className="rounded-xl border border-slate-200 bg-slate-50/60 p-2.5 text-left transition-all hover:shadow-sm border-l-4"
+                className="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-left transition-all hover:shadow-sm hover:bg-white border-l-4 flex items-center justify-between gap-2"
                 style={{ borderLeftColor: subj.color }}
               >
-                <div className="text-[10px] font-extrabold uppercase tracking-wide truncate" style={{ color: subj.textColor }}>
-                  {subj.label}
+                <div>
+                  <div className="text-[10.5px] font-extrabold uppercase tracking-wide" style={{ color: subj.textColor }}>
+                    {subj.label}
+                  </div>
+                  <div className={`text-[10.5px] font-bold mt-0.5 ${stats.below40Pct > 16 ? 'text-rose-600' : 'text-amber-700'}`}>
+                    {stats.below40Pct}% &lt;40%
+                  </div>
                 </div>
-                <div className="text-[19px] font-extrabold text-slate-900 leading-tight mt-0.5">
+                <div className="text-[22px] font-extrabold text-slate-900 leading-none">
                   {stats.overallAvg}%
-                </div>
-                <div className={`text-[10px] font-bold ${stats.below40Pct > 16 ? 'text-rose-600' : 'text-amber-700'}`}>
-                  {stats.below40Pct}% &lt;40%
                 </div>
               </button>
             ))}
           </div>
 
-          {/* 4-Band Proficiency Distribution (replaces redundant 2-bar duplicate!) */}
-          <div className="rounded-xl bg-slate-50/60 border border-slate-100 p-2.5 flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-2 flex-wrap px-1">
-              <span className="text-[10.5px] font-extrabold uppercase tracking-wide text-slate-600">
-                4-Band Distribution (%)
+          {/* Student Frequency in Specified Marks Range */}
+          <div className="rounded-xl bg-slate-50/60 border border-slate-100 p-2.5 flex-1 flex flex-col justify-between gap-1">
+            <div className="flex items-center justify-end gap-3 px-1 text-[10px] font-bold">
+              <span className="inline-flex items-center gap-1 text-sky-600">
+                <span className="w-2.5 h-2.5 rounded-[2px] bg-[#0ea5e9]" /> Literacy
               </span>
-              <div className="flex items-center gap-2.5 text-[10px] font-bold">
-                <span className="inline-flex items-center gap-1 text-sky-600">
-                  <span className="w-2 h-2 rounded-[2px] bg-[#0ea5e9]" /> Literacy
-                </span>
-                <span className="inline-flex items-center gap-1 text-pink-600">
-                  <span className="w-2 h-2 rounded-[2px] bg-[#ec4899]" /> Numeracy
-                </span>
-              </div>
+              <span className="inline-flex items-center gap-1 text-pink-600">
+                <span className="w-2.5 h-2.5 rounded-[2px] bg-[#ec4899]" /> Numeracy
+              </span>
             </div>
-            <div className="h-[205px] w-full">
+            <div className="h-[235px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={(() => {
@@ -380,29 +385,61 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
                     const lit = subjectCards[0] ? bandsFor(subjectCards[0].results) : { b40: 0, b60: 0, b80: 0, b100: 0 };
                     const num = subjectCards[1] ? bandsFor(subjectCards[1].results) : lit;
                     return [
-                      { band: '0–40%', Literacy: lit.b40, Numeracy: num.b40 },
-                      { band: '41–60%', Literacy: lit.b60, Numeracy: num.b60 },
-                      { band: '61–80%', Literacy: lit.b80, Numeracy: num.b80 },
-                      { band: '81–100%', Literacy: lit.b100, Numeracy: num.b100 },
+                      { band: '0–40%', desc: 'Need Improvement', color: '#ff3b00', Literacy: lit.b40, Numeracy: num.b40 },
+                      { band: '41–60%', desc: 'Average', color: '#facc15', Literacy: lit.b60, Numeracy: num.b60 },
+                      { band: '61–80%', desc: 'Good', color: '#0d8bff', Literacy: lit.b80, Numeracy: num.b80 },
+                      { band: '81–100%', desc: 'Excellent', color: '#5cb85c', Literacy: lit.b100, Numeracy: num.b100 },
                     ];
                   })()}
-                  margin={{ top: 14, right: 10, left: -24, bottom: 0 }}
+                  barGap={10}
+                  margin={{ top: 18, right: 12, left: -20, bottom: 2 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                  <XAxis dataKey="band" tick={{ fontSize: 10.5, fontWeight: 700, fill: '#334155' }} />
+                  <XAxis
+                    dataKey="band"
+                    tick={{ fontSize: 10.5, fontWeight: 700, fill: '#334155' }}
+                  />
                   <YAxis domain={[0, 60]} unit="%" tick={{ fontSize: 9.5 }} />
                   <Tooltip
                     cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }}
                     formatter={(v: number, name: string) => [`${v}%`, name]}
+                    labelFormatter={(label: string) => {
+                      const descMap: Record<string, string> = {
+                        '0–40%': 'Need Improvement',
+                        '41–60%': 'Average',
+                        '61–80%': 'Good',
+                        '81–100%': 'Excellent',
+                      };
+                      return `${label} — ${descMap[label] ?? ''}`;
+                    }}
                   />
                   <Bar dataKey="Literacy" fill="#0ea5e9" radius={[4, 4, 0, 0]} barSize={26}>
-                    <LabelList dataKey="Literacy" position="top" formatter={(v: number) => `${v}%`} style={{ fontSize: 9.5, fontWeight: 700, fill: '#0369a1' }} />
+                    <LabelList dataKey="Literacy" position="top" formatter={(v: number) => `${v}%`} style={{ fontSize: 9, fontWeight: 700, fill: '#0369a1' }} />
                   </Bar>
                   <Bar dataKey="Numeracy" fill="#ec4899" radius={[4, 4, 0, 0]} barSize={26}>
-                    <LabelList dataKey="Numeracy" position="top" formatter={(v: number) => `${v}%`} style={{ fontSize: 9.5, fontWeight: 700, fill: '#be185d' }} />
+                    <LabelList dataKey="Numeracy" position="top" formatter={(v: number) => `${v}%`} style={{ fontSize: 9, fontWeight: 700, fill: '#be185d' }} />
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
+            </div>
+            {/* Color Legend matching exact requested style */}
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-1.5 text-[10.5px] font-medium text-slate-600">
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <span className="w-2.5 h-2.5 rounded-[3px] shrink-0" style={{ backgroundColor: '#ff3b00' }} />
+                Need Improvement (0-40%)
+              </span>
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <span className="w-2.5 h-2.5 rounded-[3px] shrink-0" style={{ backgroundColor: '#facc15' }} />
+                Average (41-60%)
+              </span>
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <span className="w-2.5 h-2.5 rounded-[3px] shrink-0" style={{ backgroundColor: '#0d8bff' }} />
+                Good (61-80%)
+              </span>
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <span className="w-2.5 h-2.5 rounded-[3px] shrink-0" style={{ backgroundColor: '#5cb85c' }} />
+                Excellent (81-100%)
+              </span>
             </div>
           </div>
         </div>
@@ -420,16 +457,6 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
           activeBlockId={activeBlockId}
           onSelectMpScope={handleSelectMpScope}
           onDrillSubject={setDrillSubjectId}
-        />
-      )}
-
-      {subTab === 'butterfly' && (
-        <FourBandButterflySection
-          schools={scopedSchools}
-          stage={stage}
-          selectedGrade={selectedGrade}
-          pinnedIds={pinnedIds}
-          onTogglePin={onTogglePin}
         />
       )}
 
@@ -482,172 +509,30 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
             </button>
           </div>
 
-          {/* Class-by-Class Drill Pills inside the selected Subject */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <button
-              onClick={() => setSelectedGrade('All')}
-              className={`card-surface p-3 text-left border transition-all ${
-                selectedGrade === 'All' ? 'border-[#114b9e] ring-1 ring-[#114b9e]/30 bg-blue-50/40' : ''
-              }`}
-            >
-              <div className="text-[10.5px] font-bold uppercase text-slate-500">All Classes ({stage.gradeRange})</div>
-              <div className="text-[19px] font-extrabold text-slate-900 mt-0.5">{drillData.summaryStats.overallAvg}%</div>
-              <div className="text-[10px] font-semibold text-rose-600">{drillData.summaryStats.below40Pct}% below 40%</div>
-            </button>
-            {drillData.gradeBreakdown.map((gb) => (
-              <button
-                key={gb.grade}
-                onClick={() => setSelectedGrade(gb.grade)}
-                className={`card-surface p-3 text-left border transition-all ${
-                  selectedGrade === gb.grade ? 'border-[#114b9e] ring-1 ring-[#114b9e]/30 bg-blue-50/40' : ''
-                }`}
-              >
-                <div className="text-[10.5px] font-bold uppercase text-slate-500">{gb.grade} · {drillSubject.label}</div>
-                <div className="text-[19px] font-extrabold text-slate-900 mt-0.5">{gb.avgScore}%</div>
-                <div className={`text-[10px] font-semibold ${gb.below40Pct > 16 ? 'text-rose-600' : 'text-amber-700'}`}>
-                  {gb.below40Pct}% below 40%
-                </div>
-              </button>
-            ))}
-          </div>
-
-          {/* Problem Schools Ranked Table */}
-          <div className="card-surface p-4 sm:p-5 space-y-3">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
-              <div>
-                <h2 className="text-[15.5px] font-bold text-[#114b9e] flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-rose-500" />
-                  {drillSubject.label} School Drill-Down ({drillData.activeResults.length} schools)
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Spot exact campuses needing intervention in <b>{selectedGrade === 'All' ? stage.gradeRange : selectedGrade} {drillSubject.label}</b>
-                </p>
+          {/* Single Stage Summary Card (no individual class pills) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <div className="card-surface p-3.5 text-left border border-[#114b9e] ring-1 ring-[#114b9e]/30 bg-blue-50/40">
+              <div className="text-[10.5px] font-bold uppercase text-slate-500">
+                All Classes ({stage.gradeRange})
               </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search city or school..."
-                    className="pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#114b9e] focus:outline-none w-[170px]"
-                  />
-                </div>
-
-                <select
-                  value={boardFilter}
-                  onChange={(e) => setBoardFilter(e.target.value as Board | 'All')}
-                  className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white font-semibold text-slate-700"
-                >
-                  <option value="All">Board: All</option>
-                  <option value="CBSE">CBSE</option>
-                  <option value="ICSE">ICSE</option>
-                  <option value="State">State</option>
-                </select>
-
-                <div className="inline-flex bg-slate-100 border border-slate-200 rounded-lg p-0.5">
-                  <button
-                    onClick={() => setSortBy('risk')}
-                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold ${
-                      sortBy === 'risk' ? 'bg-white text-rose-600 shadow-xs' : 'text-slate-600'
-                    }`}
-                  >
-                    <ArrowDownWideNarrow className="w-3 h-3" /> Highest &lt;40%
-                  </button>
-                  <button
-                    onClick={() => setSortBy('lowAvg')}
-                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold ${
-                      sortBy === 'lowAvg' ? 'bg-white text-amber-700 shadow-xs' : 'text-slate-600'
-                    }`}
-                  >
-                    Lowest Avg
-                  </button>
-                  <button
-                    onClick={() => setSortBy('highAvg')}
-                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold ${
-                      sortBy === 'highAvg' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600'
-                    }`}
-                  >
-                    <ArrowUpNarrowWide className="w-3 h-3" /> Best
-                  </button>
-                </div>
+              <div className="text-[22px] font-extrabold text-slate-900 mt-0.5">
+                {drillData.summaryStats.overallAvg}%
+              </div>
+              <div className="text-[11px] font-semibold text-rose-600">
+                {drillData.summaryStats.below40Pct}% below 40%
               </div>
             </div>
-
-            <div className="overflow-auto max-h-[460px] rounded-lg border border-slate-200">
-              <table className="w-full text-left border-collapse text-xs min-w-[740px]">
-                <thead className="sticky top-0 bg-[#dce8fb] text-[#114b9e] z-10">
-                  <tr>
-                    <th className="py-2.5 px-2 w-8 text-center">Pin</th>
-                    <th className="py-2.5 px-2 w-10 font-bold">#</th>
-                    <th className="py-2.5 px-3 font-bold">School</th>
-                    <th className="py-2.5 px-2 font-bold">Zone</th>
-                    <th className="py-2.5 px-2 font-bold text-center">Avg %</th>
-                    <th className="py-2.5 px-2 font-bold text-center">&lt;40% Risk</th>
-                    <th className="py-2.5 px-3 font-bold min-w-[200px]">4-Band Split (0–40 · 41–60 · 61–80 · 81–100)</th>
-                    <th className="py-2.5 px-2 font-bold text-center">Students</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {drillData.activeResults.map((r, i) => {
-                    const pinned = pinnedIds.includes(r.school.id);
-                    return (
-                      <tr key={r.school.id} className="hover:bg-blue-50/40 transition-colors">
-                        <td className="py-2 px-2 text-center">
-                          <button onClick={() => onTogglePin(r.school.id)} className="text-slate-400 hover:text-[#114b9e]">
-                            {pinned ? <CheckSquare className="w-4 h-4 text-[#f97316]" /> : <Square className="w-4 h-4" />}
-                          </button>
-                        </td>
-                        <td className="py-2 px-2 font-bold text-slate-500">{i + 1}</td>
-                        <td className="py-2 px-3">
-                          <div className="font-bold text-slate-800">{r.school.city}</div>
-                          <div className="text-[10px] text-slate-500">
-                            {r.school.stateName} · {r.school.board} · {r.school.setting}
-                          </div>
-                        </td>
-                        <td className="py-2 px-2">
-                          <span
-                            className="px-1.5 py-0.5 rounded text-[10px] font-bold text-white"
-                            style={{ backgroundColor: ZONE_COLORS[r.school.zone] }}
-                          >
-                            {r.school.zone}
-                          </span>
-                        </td>
-                        <td className="py-2 px-2 text-center font-extrabold text-slate-900">{r.avgScore}%</td>
-                        <td className="py-2 px-2 text-center">
-                          <span
-                            className={`px-2 py-0.5 rounded-full font-bold text-[11px] ${
-                              r.below40Pct >= 25
-                                ? 'bg-rose-100 text-rose-700'
-                                : r.below40Pct >= 14
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-emerald-50 text-emerald-700'
-                            }`}
-                          >
-                            {r.below40Pct}%
-                          </span>
-                        </td>
-                        <td className="py-2 px-3">
-                          <FourBandBar
-                            below40Pct={r.below40Pct}
-                            adequatePct={r.band41_60Pct}
-                            goodPct={r.band61_80Pct}
-                            excellentPct={r.band81_100Pct}
-                            height={12}
-                          />
-                        </td>
-                        <td className="py-2 px-2 text-center text-slate-600 font-medium">{r.assessed}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <div className="text-[11px] text-slate-500">
-              Showing all <b>{drillData.activeResults.length}</b> schools
-            </div>
           </div>
+
+          {/* 4-Band Butterfly School Comparison Scale (with checkboxes to compare schools) */}
+          <FourBandButterflySection
+            schools={scopedSchools}
+            stage={stage}
+            selectedGrade="All"
+            pinnedIds={pinnedIds}
+            onTogglePin={onTogglePin}
+            initialSubjectId={drillSubject.id}
+          />
         </div>
       )}
     </div>

@@ -135,6 +135,16 @@ export const ClubbedDistrictCharts: React.FC<ClubbedDistrictChartsProps> = ({
 
   const overallCombinedAvg = round1(avg(combinedBlocks.map((b) => b.score)));
 
+  const handleDistrictToggle = (dId: AeaDistrictId) => {
+    if (activeDistrictId === dId && !activeBlockId) onSelectMpScope(null, null);
+    else onSelectMpScope(dId, null);
+  };
+
+  const handleBlockToggle = (dId: AeaDistrictId, bId: string) => {
+    if (activeBlockId === bId) onSelectMpScope(dId, null);
+    else onSelectMpScope(dId, bId);
+  };
+
   const renderDistrictClubHeader = (paddingClass = 'pl-[42px] pr-[64px]') => (
     <div className={`grid grid-cols-3 gap-2 text-center mt-0.5 ${paddingClass}`}>
       {AEA_DISTRICTS.map((d) => {
@@ -143,7 +153,7 @@ export const ClubbedDistrictCharts: React.FC<ClubbedDistrictChartsProps> = ({
           <button
             key={d.id}
             type="button"
-            onClick={() => onSelectMpScope(d.id, null)}
+            onClick={() => handleDistrictToggle(d.id)}
             className={`group flex flex-col items-center transition-opacity ${
               isDimmed ? 'opacity-40 hover:opacity-100' : 'opacity-100'
             }`}
@@ -186,7 +196,7 @@ export const ClubbedDistrictCharts: React.FC<ClubbedDistrictChartsProps> = ({
         <div className="flex items-center gap-2.5">
           <span className="text-sm font-extrabold">{data.subj.label}</span>
           <span className="text-[11px] font-semibold bg-white/20 px-2 py-0.5 rounded-full">
-            {selectedGrade === 'All' ? `Holistic (${stage.gradeRange})` : selectedGrade}
+            {stage.label} ({stage.gradeRange})
           </span>
           <span className="text-[11px] font-semibold bg-white/20 px-2 py-0.5 rounded-full">
             Avg: {data.overallAvg}%
@@ -197,7 +207,7 @@ export const ClubbedDistrictCharts: React.FC<ClubbedDistrictChartsProps> = ({
           onClick={() => onDrillSubject(data.subj.id)}
           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white text-slate-900 hover:bg-slate-100 text-[11px] font-bold"
         >
-          Schools <ChevronRight className="w-3.5 h-3.5" />
+          Drill Down Schools <ChevronRight className="w-3.5 h-3.5" />
         </button>
       </div>
 
@@ -232,7 +242,7 @@ export const ClubbedDistrictCharts: React.FC<ClubbedDistrictChartsProps> = ({
                 className="cursor-pointer"
                 onClick={(d) => {
                   if (d && d.districtId && d.blockId) {
-                    onSelectMpScope(d.districtId as AeaDistrictId, String(d.blockId));
+                    handleBlockToggle(d.districtId as AeaDistrictId, String(d.blockId));
                   }
                 }}
               >
@@ -263,115 +273,214 @@ export const ClubbedDistrictCharts: React.FC<ClubbedDistrictChartsProps> = ({
     </div>
   );
 
+  const renderGenderCard = (data: ReturnType<typeof buildSubjectSeries>) => (
+    <div key={`${data.subj.id}-gender`} className="card-surface overflow-hidden">
+      <div
+        className="px-4 py-2 flex items-center justify-between gap-2 text-white"
+        style={{ backgroundColor: data.subj.color }}
+      >
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <span className="text-sm font-extrabold">{data.subj.label} · By Gender</span>
+          <span className="text-[11px] font-semibold bg-white/20 px-2 py-0.5 rounded-full">
+            {stage.label} ({stage.gradeRange})
+          </span>
+          <span className="text-[11px] font-semibold bg-white/20 px-2 py-0.5 rounded-full">
+            Avg: {data.overallAvg}%
+          </span>
+        </div>
+      </div>
+
+      <div className="p-3">
+        <div className="flex items-center justify-end gap-3 px-1 pb-1 text-[10.5px] font-bold">
+          <span className="inline-flex items-center gap-1 text-sky-600">
+            <span className="w-2.5 h-2.5 rounded-[2px] bg-[#38bdf8]" /> Boys
+          </span>
+          <span className="inline-flex items-center gap-1 text-pink-600">
+            <span className="w-2.5 h-2.5 rounded-[2px] bg-[#f472b6]" /> Girls
+          </span>
+        </div>
+        <div className="h-[195px] w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={data.points} margin={{ top: 14, right: 64, left: -18, bottom: 2 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+              <XAxis dataKey="blockName" tick={{ fontSize: 10, fontWeight: 700, fill: '#334155' }} />
+              <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 9.5, fill: '#64748b' }} />
+              <Tooltip
+                cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }}
+                formatter={(v: number, name: string) => [`${v}%`, `${data.subj.label} (${name})`]}
+              />
+              <ReferenceLine
+                y={data.overallAvg}
+                stroke="#0f172a"
+                strokeDasharray="5 5"
+                strokeWidth={1.5}
+                label={{
+                  value: `Avg ${data.overallAvg}%`,
+                  position: 'right',
+                  fill: '#0f172a',
+                  fontSize: 10,
+                  fontWeight: 700,
+                }}
+              />
+              <Bar
+                dataKey="boys"
+                name="Boys"
+                fill="#38bdf8"
+                radius={[4, 4, 0, 0]}
+                barSize={16}
+                className="cursor-pointer"
+                onClick={(d) => {
+                  if (d && d.districtId && d.blockId) {
+                    handleBlockToggle(d.districtId as AeaDistrictId, String(d.blockId));
+                  }
+                }}
+              >
+                {data.points.map((pt) => {
+                  const isDimmed =
+                    (activeDistrictId && activeDistrictId !== pt.districtId) ||
+                    (activeBlockId && activeBlockId !== pt.blockId);
+                  return <Cell key={pt.blockId} fill="#38bdf8" fillOpacity={isDimmed ? 0.3 : 0.95} />;
+                })}
+              </Bar>
+              <Bar
+                dataKey="girls"
+                name="Girls"
+                fill="#f472b6"
+                radius={[4, 4, 0, 0]}
+                barSize={16}
+                className="cursor-pointer"
+                onClick={(d) => {
+                  if (d && d.districtId && d.blockId) {
+                    handleBlockToggle(d.districtId as AeaDistrictId, String(d.blockId));
+                  }
+                }}
+              >
+                {data.points.map((pt) => {
+                  const isDimmed =
+                    (activeDistrictId && activeDistrictId !== pt.districtId) ||
+                    (activeBlockId && activeBlockId !== pt.blockId);
+                  return <Cell key={pt.blockId} fill="#f472b6" fillOpacity={isDimmed ? 0.3 : 0.95} />;
+                })}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        {renderDistrictClubHeader('pl-[42px] pr-[64px]')}
+      </div>
+    </div>
+  );
+
+  const renderCategoryCard = (data: ReturnType<typeof buildSubjectSeries>) => (
+    <div key={`${data.subj.id}-category`} className="card-surface overflow-hidden">
+      <div
+        className="px-4 py-2 flex items-center justify-between gap-2 text-white flex-wrap"
+        style={{ backgroundColor: data.subj.color }}
+      >
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <span className="text-sm font-extrabold">{data.subj.label} · By Category</span>
+          <span className="text-[11px] font-semibold bg-white/20 px-2 py-0.5 rounded-full">
+            {stage.label} ({stage.gradeRange})
+          </span>
+          <span className="text-[11px] font-semibold bg-white/20 px-2 py-0.5 rounded-full">
+            Avg: {data.overallAvg}%
+          </span>
+        </div>
+      </div>
+
+      <div className="p-3">
+        <div className="flex items-center justify-end gap-2.5 px-1 pb-1 text-[10px] font-bold">
+          <span className="inline-flex items-center gap-1 text-sky-700">
+            <span className="w-2 h-2 rounded-[2px] bg-[#38bdf8]" /> OBC
+          </span>
+          <span className="inline-flex items-center gap-1 text-pink-700">
+            <span className="w-2 h-2 rounded-[2px] bg-[#f472b6]" /> SC
+          </span>
+          <span className="inline-flex items-center gap-1 text-amber-700">
+            <span className="w-2 h-2 rounded-[2px] bg-[#eab308]" /> ST
+          </span>
+          <span className="inline-flex items-center gap-1 text-teal-700">
+            <span className="w-2 h-2 rounded-[2px] bg-[#2dd4bf]" /> Gen
+          </span>
+        </div>
+        <div className="h-[195px] w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={data.points} margin={{ top: 14, right: 64, left: -18, bottom: 2 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+              <XAxis dataKey="blockName" tick={{ fontSize: 10, fontWeight: 700, fill: '#334155' }} />
+              <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 9.5, fill: '#64748b' }} />
+              <Tooltip
+                cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }}
+                formatter={(v: number, name: string) => [`${v}%`, `${data.subj.label} (${name})`]}
+              />
+              <ReferenceLine
+                y={data.overallAvg}
+                stroke="#0f172a"
+                strokeDasharray="5 5"
+                strokeWidth={1.5}
+                label={{
+                  value: `Avg ${data.overallAvg}%`,
+                  position: 'right',
+                  fill: '#0f172a',
+                  fontSize: 10,
+                  fontWeight: 700,
+                }}
+              />
+              {(
+                [
+                  { key: 'obc', label: 'OBC', color: '#38bdf8' },
+                  { key: 'sc', label: 'SC', color: '#f472b6' },
+                  { key: 'st', label: 'ST', color: '#eab308' },
+                  { key: 'general', label: 'General', color: '#2dd4bf' },
+                ] as const
+              ).map((cat) => (
+                <Bar
+                  key={cat.key}
+                  dataKey={cat.key}
+                  name={cat.label}
+                  fill={cat.color}
+                  radius={[3, 3, 0, 0]}
+                  barSize={10}
+                  className="cursor-pointer"
+                  onClick={(d) => {
+                    if (d && d.districtId && d.blockId) {
+                      handleBlockToggle(d.districtId as AeaDistrictId, String(d.blockId));
+                    }
+                  }}
+                >
+                  {data.points.map((pt) => {
+                    const isDimmed =
+                      (activeDistrictId && activeDistrictId !== pt.districtId) ||
+                      (activeBlockId && activeBlockId !== pt.blockId);
+                    return <Cell key={pt.blockId} fill={cat.color} fillOpacity={isDimmed ? 0.3 : 0.95} />;
+                  })}
+                </Bar>
+              ))}
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        {renderDistrictClubHeader('pl-[42px] pr-[64px]')}
+      </div>
+    </div>
+  );
+
   return (
     <div className="space-y-3.5">
-      {/* Row 1: Literacy & Numeracy (Clubbed 3 Districts · 6 Blocks + Dotted Average Line) */}
+      {/* Row 1: Overall — Literacy & Numeracy (6 Blocks · 3 Districts) */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
         {renderSubjectCard(literacy)}
         {renderSubjectCard(numeracy)}
       </div>
 
-      {/* Row 2: Gender (3 Districts · 6 Blocks) & Category (3 Districts · 6 Blocks · 4 Categories) */}
+      {/* Row 2: By Gender — Literacy & Numeracy */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
-        {/* BY GENDER */}
-        <div className="card-surface p-3.5">
-          <div className="flex items-center justify-between gap-2 mb-1.5">
-            <h3 className="text-xs font-extrabold text-slate-800 uppercase tracking-wide">
-              By Gender — 3 Districts · 6 Blocks
-            </h3>
-            <div className="flex items-center gap-3 text-[10.5px] font-bold">
-              <span className="inline-flex items-center gap-1 text-sky-600">
-                <span className="w-2.5 h-2.5 rounded-[2px] bg-sky-400" /> Boys
-              </span>
-              <span className="inline-flex items-center gap-1 text-pink-600">
-                <span className="w-2.5 h-2.5 rounded-[2px] bg-pink-400" /> Girls
-              </span>
-            </div>
-          </div>
-          <div className="h-[210px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={combinedBlocks} margin={{ top: 14, right: 64, left: -18, bottom: 2 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                <XAxis dataKey="blockName" tick={{ fontSize: 10, fontWeight: 700, fill: '#334155' }} />
-                <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 9.5, fill: '#64748b' }} />
-                <Tooltip
-                  cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }}
-                  formatter={(v: number, name: string) => [`${v}%`, name]}
-                />
-                <ReferenceLine
-                  y={overallCombinedAvg}
-                  stroke="#0f172a"
-                  strokeDasharray="5 5"
-                  strokeWidth={1.5}
-                  label={{
-                    value: `Avg ${overallCombinedAvg}%`,
-                    position: 'right',
-                    fill: '#0f172a',
-                    fontSize: 10,
-                    fontWeight: 700,
-                  }}
-                />
-                <Bar dataKey="boys" name="Boys" fill="#38bdf8" radius={[4, 4, 0, 0]} barSize={16} />
-                <Bar dataKey="girls" name="Girls" fill="#f472b6" radius={[4, 4, 0, 0]} barSize={16} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-          {renderDistrictClubHeader('pl-[42px] pr-[64px]')}
-        </div>
+        {renderGenderCard(literacy)}
+        {renderGenderCard(numeracy)}
+      </div>
 
-        {/* BY CATEGORY (3 Districts · 6 Blocks · 4 Categories each) */}
-        <div className="card-surface p-3.5">
-          <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
-            <h3 className="text-xs font-extrabold text-slate-800 uppercase tracking-wide">
-              By Category — 6 Blocks × 4 Categories
-            </h3>
-            <div className="flex items-center gap-2.5 text-[10px] font-bold">
-              <span className="inline-flex items-center gap-1 text-sky-700">
-                <span className="w-2 h-2 rounded-[2px] bg-[#38bdf8]" /> OBC
-              </span>
-              <span className="inline-flex items-center gap-1 text-pink-700">
-                <span className="w-2 h-2 rounded-[2px] bg-[#f472b6]" /> SC
-              </span>
-              <span className="inline-flex items-center gap-1 text-amber-700">
-                <span className="w-2 h-2 rounded-[2px] bg-[#eab308]" /> ST
-              </span>
-              <span className="inline-flex items-center gap-1 text-teal-700">
-                <span className="w-2 h-2 rounded-[2px] bg-[#2dd4bf]" /> Gen
-              </span>
-            </div>
-          </div>
-          <div className="h-[210px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={combinedBlocks} margin={{ top: 14, right: 64, left: -18, bottom: 2 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                <XAxis dataKey="blockName" tick={{ fontSize: 10, fontWeight: 700, fill: '#334155' }} />
-                <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 9.5, fill: '#64748b' }} />
-                <Tooltip
-                  cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }}
-                  formatter={(v: number, name: string) => [`${v}%`, name]}
-                />
-                <ReferenceLine
-                  y={overallCombinedAvg}
-                  stroke="#0f172a"
-                  strokeDasharray="5 5"
-                  strokeWidth={1.5}
-                  label={{
-                    value: `Avg ${overallCombinedAvg}%`,
-                    position: 'right',
-                    fill: '#0f172a',
-                    fontSize: 10,
-                    fontWeight: 700,
-                  }}
-                />
-                <Bar dataKey="obc" name="OBC" fill="#38bdf8" radius={[3, 3, 0, 0]} barSize={10} />
-                <Bar dataKey="sc" name="SC" fill="#f472b6" radius={[3, 3, 0, 0]} barSize={10} />
-                <Bar dataKey="st" name="ST" fill="#eab308" radius={[3, 3, 0, 0]} barSize={10} />
-                <Bar dataKey="general" name="General" fill="#2dd4bf" radius={[3, 3, 0, 0]} barSize={10} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-          {renderDistrictClubHeader('pl-[42px] pr-[64px]')}
-        </div>
+      {/* Row 3: By Category — Literacy & Numeracy */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
+        {renderCategoryCard(literacy)}
+        {renderCategoryCard(numeracy)}
       </div>
     </div>
   );

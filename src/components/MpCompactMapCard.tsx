@@ -33,6 +33,15 @@ export const MpCompactMapCard: React.FC<MpCompactMapCardProps> = ({
   const mpPathRef = useRef<SVGPathElement | null>(null);
   const [mpCenter, setMpCenter] = useState({ x: 245, y: 318 });
 
+  // Always keep map view synced when top District/Block dropdowns change!
+  useEffect(() => {
+    if (selectedDistrictId || selectedBlockId) {
+      setViewMode('mp');
+    } else {
+      setViewMode('india');
+    }
+  }, [selectedDistrictId, selectedBlockId]);
+
   useEffect(() => {
     if (viewMode === 'india' && mpPathRef.current) {
       const box = mpPathRef.current.getBBox();
@@ -47,14 +56,25 @@ export const MpCompactMapCard: React.FC<MpCompactMapCardProps> = ({
   const scopeLabel = getAeaScopeLabel(selectedDistrictId, selectedBlockId);
 
   const handleDistrictClick = (districtId: AeaDistrictId) => {
-    onSelectScope(districtId, null);
-    setViewMode('mp');
+    if (selectedDistrictId === districtId && !selectedBlockId) {
+      onSelectScope(null, null);
+    } else {
+      onSelectScope(districtId, null);
+      setViewMode('mp');
+    }
   };
 
   const handleBlockClick = (districtId: AeaDistrictId, blockId: string) => {
     const nextBlock = selectedBlockId === blockId ? null : blockId;
     onSelectScope(districtId, nextBlock);
     setViewMode('mp');
+  };
+
+  const handleGoIndia = () => {
+    setViewMode('india');
+    if (selectedDistrictId || selectedBlockId) {
+      onSelectScope(null, null);
+    }
   };
 
   return (
@@ -93,7 +113,7 @@ export const MpCompactMapCard: React.FC<MpCompactMapCardProps> = ({
             <div className="inline-flex bg-white border border-sky-200 rounded-lg p-0.5 shadow-xs">
               <button
                 type="button"
-                onClick={() => setViewMode('india')}
+                onClick={handleGoIndia}
                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold transition-all ${
                   viewMode === 'india'
                     ? 'bg-sky-400 text-white shadow-xs'
