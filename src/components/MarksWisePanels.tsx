@@ -357,11 +357,7 @@ export const FourBandButterflySection: React.FC<{
         {displayMode === 'butterfly' ? (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <ButterflyHalf
-              title={
-                sortOrder === 'asc'
-                  ? `Ranks #1 – #${leftHalf.length} (Lowest <40% → Best)`
-                  : `Ranks #1 – #${leftHalf.length} (Highest <40% → Priority)`
-              }
+              title={`Ranks #1 – #${leftHalf.length}`}
               rows={leftHalf}
               startRank={1}
               hoveredRowId={hoveredRowId}
@@ -375,11 +371,7 @@ export const FourBandButterflySection: React.FC<{
             />
             {rightHalf.length > 0 && (
               <ButterflyHalf
-                title={
-                  sortOrder === 'asc'
-                    ? `Ranks #${splitIndex + 1} – #${filtered.length} (Higher <40% → Watch)`
-                    : `Ranks #${splitIndex + 1} – #${filtered.length} (Lower <40% → Strongest)`
-                }
+                title={`Ranks #${splitIndex + 1} – #${filtered.length}`}
                 rows={rightHalf}
                 startRank={splitIndex + 1}
                 hoveredRowId={hoveredRowId}
@@ -488,7 +480,12 @@ export const ButterflyHalf: React.FC<{
                 className="absolute top-0 bottom-0"
                 style={{
                   left: `${pct}%`,
-                  borderLeft: t === 0 ? '1.5px solid #0f172a' : '1px dotted rgba(100,116,139,0.45)',
+                  borderLeft:
+                    t === 0
+                      ? '2px solid #0f172a'
+                      : t < 0
+                      ? '1px dashed rgba(225, 29, 72, 0.42)'
+                      : '1px dotted rgba(100, 116, 139, 0.5)',
                   zIndex: t === 0 ? 15 : 0,
                 }}
               />
@@ -560,17 +557,29 @@ export const ButterflyHalf: React.FC<{
       </div>
 
       <div className="flex pt-1">
-        <div className="w-[72px] sm:w-[88px] shrink-0" />
-        <div className="flex-1 relative h-4 text-[9.5px] font-semibold text-slate-700">
-          {ticks.map((t) => (
-            <span
-              key={t}
-              className={`absolute -translate-x-1/2 ${t === 0 ? 'font-extrabold text-slate-900' : ''}`}
-              style={{ left: `${((t + 100) / 200) * 100}%` }}
-            >
-              {Math.abs(t)}
-            </span>
-          ))}
+        <div className="w-[155px] sm:w-[205px] shrink-0" />
+        <div className="flex-1 relative">
+          {/* Extend 0 origin line cleanly down between the left & right labels */}
+          <div
+            className="pointer-events-none absolute -top-1 bottom-0 border-l-[1.5px] border-dashed border-slate-500/80 z-0"
+            style={{ left: '50%' }}
+          />
+          <div className="relative z-10 h-4 text-[9.5px] font-semibold text-slate-700">
+            {ticks.map((t) => (
+              <span
+                key={t}
+                className={`absolute -translate-x-1/2 ${t === 0 ? 'font-extrabold text-slate-900 bg-white px-1' : ''}`}
+                style={{ left: `${((t + 100) / 200) * 100}%` }}
+              >
+                {Math.abs(t)}
+              </span>
+            ))}
+          </div>
+          {/* Clear Left / Right Axis Captions */}
+          <div className="relative z-10 grid grid-cols-2 text-[9px] font-bold pt-1 pb-0.5 leading-none">
+            <span className="text-center text-rose-600">← No. of Students &lt; 40%</span>
+            <span className="text-center text-emerald-700">No. of Students &gt; 40% →</span>
+          </div>
         </div>
       </div>
     </div>
@@ -611,9 +620,9 @@ export const GrowthRatioSection: React.FC<{
   const [focus, setFocus] = useState<'all' | 'declining' | 'growing' | 'flat'>('all');
 
   const ranked = useMemo(() => [...schools].sort((a, b) => b.yoyGrowth - a.yoyGrowth), [schools]);
-  const growing = schools.filter((s) => s.yoyGrowth > 0).length;
+  const growing = schools.filter((s) => s.yoyGrowth > 1).length;
   const flat = schools.filter((s) => s.yoyGrowth >= -1 && s.yoyGrowth <= 1).length;
-  const declining = schools.filter((s) => s.yoyGrowth < 0).length;
+  const declining = schools.filter((s) => s.yoyGrowth < -1).length;
   const mean = round1(avg(schools.map((s) => s.yoyGrowth)));
 
   const histogram = useMemo(() => {
@@ -636,8 +645,8 @@ export const GrowthRatioSection: React.FC<{
 
   const rows = useMemo(() => {
     if (focus === 'all') return ranked;
-    if (focus === 'declining') return ranked.filter((s) => s.yoyGrowth < 0).reverse();
-    if (focus === 'growing') return ranked.filter((s) => s.yoyGrowth > 0);
+    if (focus === 'declining') return ranked.filter((s) => s.yoyGrowth < -1).reverse();
+    if (focus === 'growing') return ranked.filter((s) => s.yoyGrowth > 1);
     return ranked.filter((s) => s.yoyGrowth >= -1 && s.yoyGrowth <= 1);
   }, [ranked, focus]);
 
@@ -648,7 +657,7 @@ export const GrowthRatioSection: React.FC<{
       <div className="card-surface p-4 space-y-3">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 flex items-center justify-between">
-            <div><div className="text-[10.5px] font-extrabold uppercase text-emerald-700 flex items-center gap-1"><TrendingUp className="w-3.5 h-3.5" /> Growing</div><div className="text-[10px] text-slate-600">Growth &gt; 0%</div></div>
+            <div><div className="text-[10.5px] font-extrabold uppercase text-emerald-700 flex items-center gap-1"><TrendingUp className="w-3.5 h-3.5" /> Growing</div><div className="text-[10px] text-slate-600">Growth &gt; +1%</div></div>
             <div className="text-[20px] font-extrabold text-slate-900">{growing}</div>
           </div>
           <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 flex items-center justify-between">
@@ -656,7 +665,7 @@ export const GrowthRatioSection: React.FC<{
             <div className="text-[20px] font-extrabold text-slate-900">{flat}</div>
           </div>
           <div className="rounded-xl border border-rose-200 bg-rose-50/70 px-3.5 py-2.5 flex items-center justify-between">
-            <div><div className="text-[10.5px] font-extrabold uppercase text-rose-700 flex items-center gap-1"><TrendingDown className="w-3.5 h-3.5" /> Declining</div><div className="text-[10px] text-slate-600">Growth &lt; 0%</div></div>
+            <div><div className="text-[10.5px] font-extrabold uppercase text-rose-700 flex items-center gap-1"><TrendingDown className="w-3.5 h-3.5" /> Declining</div><div className="text-[10px] text-slate-600">Growth &lt; −1%</div></div>
             <div className="text-[20px] font-extrabold text-slate-900">{declining}</div>
           </div>
           <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-3.5 py-2.5 flex items-center justify-between">

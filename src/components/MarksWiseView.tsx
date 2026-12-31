@@ -311,16 +311,11 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
         </div>
 
         <div className="xl:col-span-6 card-surface p-4 flex flex-col gap-3">
-          <div className="flex flex-col gap-2">
-            <div>
-              <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-600">
-                {scopeLabel} · {stage.label} ({stage.gradeRange})
-              </div>
-              <h2 className="text-[15px] font-extrabold text-slate-900 leading-tight mt-0.5">
-                Student Frequency in Specified Marks Range
-              </h2>
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-600">
+              {scopeLabel} · {stage.label} ({stage.gradeRange})
             </div>
-            <div className="self-start">
+            <div className="shrink-0">
               <ViewTabs<MarksSubTab>
                 activeTab={subTab}
                 onChange={(t) => {
@@ -329,30 +324,30 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
                 }}
                 tabs={[
                   { id: 'subjects', label: 'Subjects' },
-                  { id: 'growth', label: '0% Growth' },
+                  { id: 'growth', label: 'Growth YoY (%)' },
                   { id: 'exam', label: 'Term & Exam' },
                 ]}
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5 w-full sm:w-[60%]">
             {subjectCards.map(({ subj, stats }) => (
               <button
                 key={subj.id}
                 onClick={() => setDrillSubjectId(subj.id)}
-                className="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-left transition-all hover:shadow-sm hover:bg-white border-l-4 flex items-center justify-between gap-2"
+                className="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-left transition-all hover:shadow-sm hover:bg-white border-l-4 flex items-center justify-between gap-2"
                 style={{ borderLeftColor: subj.color }}
               >
-                <div>
+                <div className="leading-tight">
                   <div className="text-[10.5px] font-extrabold uppercase tracking-wide" style={{ color: subj.textColor }}>
                     {subj.label}
                   </div>
-                  <div className={`text-[10.5px] font-bold mt-0.5 ${stats.below40Pct > 16 ? 'text-rose-600' : 'text-amber-700'}`}>
+                  <div className={`text-[10px] font-bold mt-0.5 ${stats.below40Pct > 16 ? 'text-rose-600' : 'text-amber-700'}`}>
                     {stats.below40Pct}% &lt;40%
                   </div>
                 </div>
-                <div className="text-[22px] font-extrabold text-slate-900 leading-none">
+                <div className="text-[20px] font-extrabold text-slate-900 leading-none">
                   {stats.overallAvg}%
                 </div>
               </button>
@@ -361,15 +356,20 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
 
           {/* Student Frequency in Specified Marks Range */}
           <div className="rounded-xl bg-slate-50/60 border border-slate-100 p-2.5 flex-1 flex flex-col justify-between gap-1">
-            <div className="flex items-center justify-end gap-3 px-1 text-[10px] font-bold">
-              <span className="inline-flex items-center gap-1 text-sky-600">
-                <span className="w-2.5 h-2.5 rounded-[2px] bg-[#0ea5e9]" /> Literacy
-              </span>
-              <span className="inline-flex items-center gap-1 text-pink-600">
-                <span className="w-2.5 h-2.5 rounded-[2px] bg-[#ec4899]" /> Numeracy
-              </span>
+            <div className="flex items-center justify-between gap-2 px-1 flex-wrap">
+              <h2 className="text-[12px] font-extrabold text-slate-800 leading-tight">
+                Student Frequency in Specified Marks Range
+              </h2>
+              <div className="flex items-center gap-3 text-[10px] font-bold">
+                <span className="inline-flex items-center gap-1 text-sky-600">
+                  <span className="w-2.5 h-2.5 rounded-[2px] bg-[#0ea5e9]" /> Literacy
+                </span>
+                <span className="inline-flex items-center gap-1 text-pink-600">
+                  <span className="w-2.5 h-2.5 rounded-[2px] bg-[#ec4899]" /> Numeracy
+                </span>
+              </div>
             </div>
-            <div className="h-[235px] w-full">
+            <div className="h-[255px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={(() => {
@@ -392,14 +392,33 @@ export const MarksWiseView: React.FC<MarksWiseViewProps> = ({
                     ];
                   })()}
                   barGap={10}
-                  margin={{ top: 18, right: 12, left: -20, bottom: 2 }}
+                  margin={{ top: 18, right: 12, left: 6, bottom: 20 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                   <XAxis
                     dataKey="band"
                     tick={{ fontSize: 10.5, fontWeight: 700, fill: '#334155' }}
+                    label={{
+                      value: 'Marks Range (%) →',
+                      position: 'insideBottom',
+                      offset: -12,
+                      fill: '#334155',
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                    }}
                   />
-                  <YAxis domain={[0, 60]} unit="%" tick={{ fontSize: 9.5 }} />
+                  <YAxis
+                    domain={[0, 60]}
+                    unit="%"
+                    tick={{ fontSize: 9.5 }}
+                    label={{
+                      value: 'Student Frequency (%) →',
+                      angle: -90,
+                      position: 'insideLeft',
+                      offset: 2,
+                      style: { textAnchor: 'middle', fill: '#334155', fontSize: 10.5, fontWeight: 700 },
+                    }}
+                  />
                   <Tooltip
                     cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }}
                     formatter={(v: number, name: string) => [`${v}%`, name]}

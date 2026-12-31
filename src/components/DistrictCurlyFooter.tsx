@@ -13,6 +13,7 @@ export const DistrictCurlyFooter: React.FC<DistrictCurlyFooterProps> = ({
   paddingClass = 'pl-[42px] pr-[64px]',
 }) => {
   return (
+    <div>
     <div className={`grid grid-cols-3 gap-2 text-center mt-0.5 ${paddingClass}`}>
       {AEA_DISTRICTS.map((d) => {
         const isDimmed = activeDistrictId && activeDistrictId !== d.id;
@@ -50,6 +51,10 @@ export const DistrictCurlyFooter: React.FC<DistrictCurlyFooterProps> = ({
           </button>
         );
       })}
+    </div>
+    <div className="text-center text-[9.5px] font-bold text-slate-500 pt-0.5 leading-none">
+      Blocks / Districts →
+    </div>
     </div>
   );
 };

@@ -545,10 +545,21 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
               <div className="p-3">
                 <div className="h-[210px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={series.points} margin={{ top: 18, right: 64, left: -20, bottom: 2 }}>
+                    <BarChart data={series.points} margin={{ top: 18, right: 64, left: 6, bottom: 2 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                       <XAxis dataKey="name" tick={{ fontSize: 10.5, fontWeight: 700, fill: '#334155' }} />
-                      <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 10, fill: '#64748b' }} />
+                      <YAxis
+                        domain={[0, 100]}
+                        unit="%"
+                        tick={{ fontSize: 10, fill: '#64748b' }}
+                        label={{
+                          value: 'Mastery (%) →',
+                          angle: -90,
+                          position: 'insideLeft',
+                          offset: 0,
+                          style: { textAnchor: 'middle', fill: '#334155', fontSize: 9.5, fontWeight: 700 },
+                        }}
+                      />
                       <Tooltip
                         cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }}
                         formatter={(val: number) => [`${val}%`, `${series.subj.label} · ${activeLevelDef.label}`]}
@@ -658,10 +669,21 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
                 </div>
                 <div className="h-[195px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={series.points} margin={{ top: 14, right: 64, left: -18, bottom: 2 }}>
+                    <BarChart data={series.points} margin={{ top: 14, right: 64, left: 6, bottom: 2 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                       <XAxis dataKey="name" tick={{ fontSize: 10, fontWeight: 700, fill: '#334155' }} />
-                      <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 9.5, fill: '#64748b' }} />
+                      <YAxis
+                        domain={[0, 100]}
+                        unit="%"
+                        tick={{ fontSize: 9.5, fill: '#64748b' }}
+                        label={{
+                          value: 'Mastery (%) →',
+                          angle: -90,
+                          position: 'insideLeft',
+                          offset: 0,
+                          style: { textAnchor: 'middle', fill: '#334155', fontSize: 9.5, fontWeight: 700 },
+                        }}
+                      />
                       <Tooltip
                         cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }}
                         formatter={(v: number, name: string) => [`${v}%`, `${series.subj.label} (${name})`]}
@@ -792,10 +814,21 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
                 </div>
                 <div className="h-[195px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={series.points} margin={{ top: 14, right: 64, left: -18, bottom: 2 }}>
+                    <BarChart data={series.points} margin={{ top: 14, right: 64, left: 6, bottom: 2 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                       <XAxis dataKey="name" tick={{ fontSize: 10, fontWeight: 700, fill: '#334155' }} />
-                      <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 9.5, fill: '#64748b' }} />
+                      <YAxis
+                        domain={[0, 100]}
+                        unit="%"
+                        tick={{ fontSize: 9.5, fill: '#64748b' }}
+                        label={{
+                          value: 'Mastery (%) →',
+                          angle: -90,
+                          position: 'insideLeft',
+                          offset: 0,
+                          style: { textAnchor: 'middle', fill: '#334155', fontSize: 9.5, fontWeight: 700 },
+                        }}
+                      />
                       <Tooltip
                         cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }}
                         formatter={(v: number, name: string) => [`${v}%`, `${series.subj.label} (${name})`]}
@@ -899,27 +932,6 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex bg-slate-100 border border-slate-200 rounded-lg p-0.5">
-                  <button
-                    onClick={() => setDrillMode('butterfly')}
-                    className={`px-3 py-1 rounded-md text-xs font-bold ${drillMode === 'butterfly' ? 'bg-white text-[#114b9e] shadow-xs' : 'text-slate-600'}`}
-                  >
-                    4-Band Scale
-                  </button>
-                  <button
-                    onClick={() => setDrillMode('zones')}
-                    className={`px-3 py-1 rounded-md text-xs font-bold ${drillMode === 'zones' ? 'bg-white text-[#114b9e] shadow-xs' : 'text-slate-600'}`}
-                  >
-                    By Zone
-                  </button>
-                  <button
-                    onClick={() => setDrillMode('schools')}
-                    className={`px-3 py-1 rounded-md text-xs font-bold ${drillMode === 'schools' ? 'bg-white text-[#114b9e] shadow-xs' : 'text-slate-600'}`}
-                  >
-                    Problem Schools
-                  </button>
-                </div>
-
                 {drillMode === 'butterfly' && (
                   <div className="inline-flex bg-slate-100 border border-slate-200 rounded-lg p-0.5">
                     <button
@@ -975,7 +987,7 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
                 />
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   <ButterflyHalf
-                    title={sortOrder === 'asc' ? `Ranks #1 – #${butterflyLeft.length} (Lowest <40% → Best)` : `Ranks #1 – #${butterflyLeft.length} (Highest <40% → Priority)`}
+                    title={`Ranks #1 – #${butterflyLeft.length}`}
                     rows={butterflyLeft}
                     startRank={1}
                     hoveredRowId={hoveredRowId}
@@ -989,7 +1001,7 @@ export const BloomsLevelsView: React.FC<BloomsLevelsViewProps> = ({
                   />
                   {butterflyRight.length > 0 && (
                     <ButterflyHalf
-                      title={sortOrder === 'asc' ? `Ranks #${butterflySplit + 1} – #${butterflyRanked.length} (Higher <40% → Watch)` : `Ranks #${butterflySplit + 1} – #${butterflyRanked.length} (Lower <40% → Strongest)`}
+                      title={`Ranks #${butterflySplit + 1} – #${butterflyRanked.length}`}
                       rows={butterflyRight}
                       startRank={butterflySplit + 1}
                       hoveredRowId={hoveredRowId}

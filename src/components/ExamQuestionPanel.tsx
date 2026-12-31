@@ -93,6 +93,7 @@ export const ExamQuestionPanel: React.FC<ExamQuestionPanelProps> = ({
   const [examId, setExamId] = useState<string>('baseline');
   const [subjectId, setSubjectId] = useState<string>(stage.subjects[0]?.id ?? '');
   const [selectedQNo, setSelectedQNo] = useState<string>('Q1');
+  const [metricMode, setMetricMode] = useState<'attemptRate' | 'avgScore'>('attemptRate');
 
   const activeExam = DIAGNOSTIC_EXAMS.find((e) => e.id === examId) ?? DIAGNOSTIC_EXAMS[0];
   const activeSubject = stage.subjects.find((s) => s.id === subjectId) ?? stage.subjects[0];
@@ -183,13 +184,30 @@ export const ExamQuestionPanel: React.FC<ExamQuestionPanelProps> = ({
         </div>
       </div>
 
-      {/* Side-by-Side: Attempt Rate Graph + Selected Question Blueprint */}
+      {/* Side-by-Side: Attempt Rate / Percent Correct Graph + Selected Question Blueprint */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
         <div className="xl:col-span-7 rounded-xl border border-slate-200 bg-slate-50/50 p-3">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-800">
-              Attempt Rate (%) — {activeExam.label}
-            </span>
+          <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+            <div className="inline-flex bg-white border border-slate-200 rounded-lg p-0.5 shadow-xs">
+              <button
+                type="button"
+                onClick={() => setMetricMode('attemptRate')}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
+                  metricMode === 'attemptRate' ? 'bg-[#114b9e] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Attempt Rate (%)
+              </button>
+              <button
+                type="button"
+                onClick={() => setMetricMode('avgScore')}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
+                  metricMode === 'avgScore' ? 'bg-[#114b9e] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Percent Correct (%)
+              </button>
+            </div>
             <div className="flex items-center gap-2 text-[10px] font-bold">
               <span className="inline-flex items-center gap-1 text-sky-600">
                 <span className="w-2 h-2 rounded-full bg-sky-400" /> ≥85%
@@ -203,21 +221,43 @@ export const ExamQuestionPanel: React.FC<ExamQuestionPanelProps> = ({
             </div>
           </div>
 
-          <div className="h-[220px] w-full">
+          <div className="h-[245px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={questions} margin={{ top: 18, right: 10, left: -20, bottom: 2 }}>
+              <BarChart data={questions} margin={{ top: 18, right: 12, left: 10, bottom: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                <XAxis dataKey="qNo" tick={{ fontSize: 11, fontWeight: 700, fill: '#334155' }} />
-                <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 10, fill: '#64748b' }} />
+                <XAxis
+                  dataKey="qNo"
+                  tick={{ fontSize: 11, fontWeight: 700, fill: '#334155' }}
+                  label={{
+                    value: 'No. of Questions →',
+                    position: 'insideBottom',
+                    offset: -12,
+                    fill: '#334155',
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                  }}
+                />
+                <YAxis
+                  domain={[0, 100]}
+                  unit="%"
+                  tick={{ fontSize: 10, fill: '#64748b' }}
+                  label={{
+                    value: metricMode === 'attemptRate' ? 'Attempt Rate (%) →' : 'Percent Correct (%) →',
+                    angle: -90,
+                    position: 'insideLeft',
+                    offset: -2,
+                    style: { textAnchor: 'middle', fill: '#334155', fontSize: 10.5, fontWeight: 700 },
+                  }}
+                />
                 <Tooltip
                   cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }}
                   formatter={(v: number, name: string) => [
                     `${v}%`,
-                    name === 'attemptRate' ? 'Attempt Rate' : 'Avg Score',
+                    name === 'attemptRate' ? 'Attempt Rate (%)' : 'Percent Correct (%)',
                   ]}
                 />
                 <Bar
-                  dataKey="attemptRate"
+                  dataKey={metricMode}
                   radius={[6, 6, 0, 0]}
                   barSize={26}
                   className="cursor-pointer"
@@ -228,12 +268,12 @@ export const ExamQuestionPanel: React.FC<ExamQuestionPanelProps> = ({
                   {questions.map((q) => (
                     <Cell
                       key={q.qNo}
-                      fill={getRateColor(q.attemptRate)}
+                      fill={getRateColor(q[metricMode])}
                       fillOpacity={q.qNo === activeQ.qNo ? 1 : 0.45}
                     />
                   ))}
                   <LabelList
-                    dataKey="attemptRate"
+                    dataKey={metricMode}
                     position="top"
                     formatter={(v: number) => `${v}%`}
                     style={{ fontSize: 10, fontWeight: 600, fill: '#334155' }}
@@ -267,7 +307,7 @@ export const ExamQuestionPanel: React.FC<ExamQuestionPanelProps> = ({
               <div className="text-xl font-extrabold text-sky-600">{activeQ.attemptRate}%</div>
             </div>
             <div className="rounded-lg bg-white border border-slate-200 p-2.5">
-              <div className="text-[10px] font-bold uppercase text-slate-400">Avg Score</div>
+              <div className="text-[10px] font-bold uppercase text-slate-400">Percent Correct</div>
               <div className="text-xl font-extrabold text-slate-900">{activeQ.avgScore}%</div>
             </div>
           </div>

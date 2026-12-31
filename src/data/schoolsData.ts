@@ -38,44 +38,32 @@ interface RealMpSchoolDef {
   coCurrBias: number;
 }
 
-// 24 real government/residential schools researched across the 6 Aide et Action target blocks in Madhya Pradesh
-const REAL_MP_SCHOOLS: RealMpSchoolDef[] = [
-  // BALAGHAT DISTRICT — Baihar Block (4)
-  { name: 'EMRS Raundatola, Baihar', block: 'Baihar', district: 'Balaghat', board: 'CBSE', setting: 'Semi-Urban', academicBias: 9, coCurrBias: 8 },
-  { name: 'Govt. HSS Garhi, Baihar', block: 'Baihar', district: 'Balaghat', board: 'State', setting: 'Rural', academicBias: -1, coCurrBias: 1 },
-  { name: 'Govt. HSS Damoh, Baihar', block: 'Baihar', district: 'Balaghat', board: 'State', setting: 'Rural', academicBias: -4, coCurrBias: -2 },
-  { name: 'Govt. Adi Balak Ashram, Baihar', block: 'Baihar', district: 'Balaghat', board: 'State', setting: 'Rural', academicBias: -6, coCurrBias: -3 },
-
-  // BALAGHAT DISTRICT — Birsa Block (4)
-  { name: 'Adarsh Residential School, Malanjkhand', block: 'Birsa', district: 'Balaghat', board: 'CBSE', setting: 'Semi-Urban', academicBias: 7, coCurrBias: 6 },
-  { name: 'Govt. HSS Dhansua, Birsa', block: 'Birsa', district: 'Balaghat', board: 'State', setting: 'Rural', academicBias: -2, coCurrBias: 0 },
-  { name: 'Govt. HSS Bhanderi, Birsa', block: 'Birsa', district: 'Balaghat', board: 'State', setting: 'Rural', academicBias: -5, coCurrBias: -2 },
-  { name: 'Govt. HSS Pathri, Birsa', block: 'Birsa', district: 'Balaghat', board: 'State', setting: 'Rural', academicBias: -7, coCurrBias: -4 },
-
-  // MANDLA DISTRICT — Bichhiya Block (4)
-  { name: 'Govt. Excellence School, Bichhiya', block: 'Bichhiya', district: 'Mandla', board: 'State', setting: 'Semi-Urban', academicBias: 8, coCurrBias: 7 },
-  { name: 'Kanya Shiksha Parisar, Bichhiya', block: 'Bichhiya', district: 'Mandla', board: 'CBSE', setting: 'Semi-Urban', academicBias: 6, coCurrBias: 7 },
-  { name: 'Govt. MS Anjaniya, Bichhiya', block: 'Bichhiya', district: 'Mandla', board: 'State', setting: 'Rural', academicBias: -2, coCurrBias: 0 },
-  { name: 'Govt. MS Mocha, Bichhiya', block: 'Bichhiya', district: 'Mandla', board: 'State', setting: 'Rural', academicBias: -5, coCurrBias: -3 },
-
-  // MANDLA DISTRICT — Mawai Block (4)
-  { name: 'Govt. Model HS, Mawai', block: 'Mawai', district: 'Mandla', board: 'State', setting: 'Semi-Urban', academicBias: 4, coCurrBias: 4 },
-  { name: 'Govt. HS Girls, Mawai', block: 'Mawai', district: 'Mandla', board: 'State', setting: 'Rural', academicBias: 1, coCurrBias: 2 },
-  { name: 'Govt. MS Nevra, Mawai', block: 'Mawai', district: 'Mandla', board: 'State', setting: 'Rural', academicBias: -6, coCurrBias: -3 },
-  { name: 'Govt. MS Mawai Jar, Mawai', block: 'Mawai', district: 'Mandla', board: 'State', setting: 'Rural', academicBias: -8, coCurrBias: -5 },
-
-  // DINDORI DISTRICT — Samnapur Block (4)
-  { name: 'CM Rise School, Chandrani', block: 'Samnapur', district: 'Dindori', board: 'CBSE', setting: 'Semi-Urban', academicBias: 10, coCurrBias: 9 },
-  { name: 'Kanya Shiksha Parisar, Samnapur', block: 'Samnapur', district: 'Dindori', board: 'State', setting: 'Semi-Urban', academicBias: 4, coCurrBias: 5 },
-  { name: 'Govt. MS Gorakhpur, Samnapur', block: 'Samnapur', district: 'Dindori', board: 'State', setting: 'Rural', academicBias: -3, coCurrBias: -1 },
-  { name: 'Govt. MS Bamhani, Samnapur', block: 'Samnapur', district: 'Dindori', board: 'State', setting: 'Rural', academicBias: -6, coCurrBias: -4 },
-
-  // DINDORI DISTRICT — Bajag Block (4)
-  { name: 'Govt. Kanya Shiksha Parisar, Bajag', block: 'Bajag', district: 'Dindori', board: 'State', setting: 'Semi-Urban', academicBias: 3, coCurrBias: 4 },
-  { name: 'Govt. MS Gadasarai, Bajag', block: 'Bajag', district: 'Dindori', board: 'State', setting: 'Rural', academicBias: -2, coCurrBias: -1 },
-  { name: 'Govt. PS Ajgar, Bajag', block: 'Bajag', district: 'Dindori', board: 'State', setting: 'Rural', academicBias: -8, coCurrBias: -5 },
-  { name: 'Govt. MS Andai, Bajag', block: 'Bajag', district: 'Dindori', board: 'State', setting: 'Rural', academicBias: -7, coCurrBias: -4 },
+// 60 Bridge Learning Centers (BLC) across the 6 Aide et Action target blocks in Madhya Pradesh (10 per block = 60 GPs)
+const BLOCK_DEFS: {
+  block: RealMpSchoolDef['block'];
+  district: RealMpSchoolDef['district'];
+}[] = [
+  { block: 'Baihar', district: 'Balaghat' },
+  { block: 'Birsa', district: 'Balaghat' },
+  { block: 'Bichhiya', district: 'Mandla' },
+  { block: 'Mawai', district: 'Mandla' },
+  { block: 'Samnapur', district: 'Dindori' },
+  { block: 'Bajag', district: 'Dindori' },
 ];
+
+const BIAS_PATTERN = [9, 6, 4, 2, 0, -2, -4, -6, -7, -8];
+
+const REAL_MP_SCHOOLS: RealMpSchoolDef[] = BLOCK_DEFS.flatMap(({ block, district }) =>
+  BIAS_PATTERN.map((academicBias, i) => ({
+    name: `BLC ${block}`,
+    block,
+    district,
+    board: (i < 2 ? 'CBSE' : 'State') as Board,
+    setting: (i < 3 ? 'Semi-Urban' : 'Rural') as SettingType,
+    academicBias,
+    coCurrBias: Math.max(-6, academicBias - 1),
+  }))
+);
 
 const HEAD_FIRST = [
   'Manvi', 'Rajesh', 'Sunita', 'Ananya', 'Vikram', 'Meenakshi', 'Arvind', 'Kavita',
@@ -107,7 +95,7 @@ function buildSchools(): School[] {
         coCurrBias: sDef.coCurrBias,
       };
       const city = `${sDef.block}, ${sDef.district}`;
-      const name = `Bridge Learning Center ${idx}, ${sDef.block}, ${sDef.district}`;
+      const name = `BLC ${idx}, ${sDef.block}, ${sDef.district}`;
       const code = `AEA-${sDef.district.slice(0, 3).toUpperCase()}-${String(idx).padStart(2, '0')}`;
       const board: Board = sDef.board;
       const setting: SettingType = sDef.setting;

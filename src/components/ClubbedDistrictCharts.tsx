@@ -145,7 +145,8 @@ export const ClubbedDistrictCharts: React.FC<ClubbedDistrictChartsProps> = ({
     else onSelectMpScope(dId, bId);
   };
 
-  const renderDistrictClubHeader = (paddingClass = 'pl-[42px] pr-[64px]') => (
+  const renderDistrictClubHeader = (paddingClass = 'pl-[64px] pr-[64px]') => (
+    <div>
     <div className={`grid grid-cols-3 gap-2 text-center mt-0.5 ${paddingClass}`}>
       {AEA_DISTRICTS.map((d) => {
         const isDimmed = activeDistrictId && activeDistrictId !== d.id;
@@ -185,6 +186,10 @@ export const ClubbedDistrictCharts: React.FC<ClubbedDistrictChartsProps> = ({
         );
       })}
     </div>
+    <div className="text-center text-[9.5px] font-bold text-slate-500 pt-0.5 leading-none">
+      Blocks / Districts →
+    </div>
+    </div>
   );
 
   const renderSubjectCard = (data: ReturnType<typeof buildSubjectSeries>) => (
@@ -214,10 +219,21 @@ export const ClubbedDistrictCharts: React.FC<ClubbedDistrictChartsProps> = ({
       <div className="p-3">
         <div className="h-[205px] w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data.points} margin={{ top: 18, right: 64, left: -18, bottom: 2 }}>
+            <BarChart data={data.points} margin={{ top: 18, right: 64, left: 6, bottom: 2 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
               <XAxis dataKey="label" tick={{ fontSize: 10.5, fontWeight: 700, fill: '#334155' }} />
-              <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 9.5, fill: '#64748b' }} />
+              <YAxis
+                domain={[0, 100]}
+                unit="%"
+                tick={{ fontSize: 9.5, fill: '#64748b' }}
+                label={{
+                  value: 'Avg Score (%) →',
+                  angle: -90,
+                  position: 'insideLeft',
+                  offset: 0,
+                  style: { textAnchor: 'middle', fill: '#334155', fontSize: 9.5, fontWeight: 700 },
+                }}
+              />
               <Tooltip
                 cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }}
                 formatter={(v: number) => [`${v}%`, data.subj.label]}
@@ -301,10 +317,21 @@ export const ClubbedDistrictCharts: React.FC<ClubbedDistrictChartsProps> = ({
         </div>
         <div className="h-[195px] w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data.points} margin={{ top: 14, right: 64, left: -18, bottom: 2 }}>
+            <BarChart data={data.points} margin={{ top: 14, right: 64, left: 6, bottom: 2 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
               <XAxis dataKey="blockName" tick={{ fontSize: 10, fontWeight: 700, fill: '#334155' }} />
-              <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 9.5, fill: '#64748b' }} />
+              <YAxis
+                domain={[0, 100]}
+                unit="%"
+                tick={{ fontSize: 9.5, fill: '#64748b' }}
+                label={{
+                  value: 'Avg Score (%) →',
+                  angle: -90,
+                  position: 'insideLeft',
+                  offset: 0,
+                  style: { textAnchor: 'middle', fill: '#334155', fontSize: 9.5, fontWeight: 700 },
+                }}
+              />
               <Tooltip
                 cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }}
                 formatter={(v: number, name: string) => [`${v}%`, `${data.subj.label} (${name})`]}
@@ -404,10 +431,21 @@ export const ClubbedDistrictCharts: React.FC<ClubbedDistrictChartsProps> = ({
         </div>
         <div className="h-[195px] w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data.points} margin={{ top: 14, right: 64, left: -18, bottom: 2 }}>
+            <BarChart data={data.points} margin={{ top: 14, right: 64, left: 6, bottom: 2 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
               <XAxis dataKey="blockName" tick={{ fontSize: 10, fontWeight: 700, fill: '#334155' }} />
-              <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 9.5, fill: '#64748b' }} />
+              <YAxis
+                domain={[0, 100]}
+                unit="%"
+                tick={{ fontSize: 9.5, fill: '#64748b' }}
+                label={{
+                  value: 'Avg Score (%) →',
+                  angle: -90,
+                  position: 'insideLeft',
+                  offset: 0,
+                  style: { textAnchor: 'middle', fill: '#334155', fontSize: 9.5, fontWeight: 700 },
+                }}
+              />
               <Tooltip
                 cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }}
                 formatter={(v: number, name: string) => [`${v}%`, `${data.subj.label} (${name})`]}
